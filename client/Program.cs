@@ -1,48 +1,24 @@
-﻿using Microsoft.AspNetCore.SignalR.Client;
+﻿using Avalonia;
+using System;
 
-var connection = new HubConnectionBuilder()
-    .WithUrl("http://100.115.110.3:5168/test")
-    .WithAutomaticReconnect()
-    .Build();
+namespace client;
 
-connection.On<string>("ReceiveMessage", (message) =>
+sealed class Program
 {
-    Console.WriteLine($"\n{message}");
-});
+    // Initialization code. Don't use any Avalonia, third-party APIs or any
+    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
+    // yet and stuff might break.
+    [STAThread]
+    public static void Main(string[] args) => BuildAvaloniaApp()
+        .StartWithClassicDesktopLifetime(args);
 
-connection.Reconnecting += error =>
-{
-    Console.WriteLine("Connection lost. Reconnecting...");
-    return Task.CompletedTask;
-};
-
-connection.Reconnected += connectionId =>
-{
-    Console.WriteLine("Reconnected to the server.");
-    return Task.CompletedTask;
-};
-
-try
-{
-    await connection.StartAsync();
-    Console.WriteLine("Connected to the SignalR hub! Type a message and press Enter (or 'exit' to quit).");
+    // Avalonia configuration, don't remove; also used by visual designer.
+    public static AppBuilder BuildAvaloniaApp()
+        => AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+#if DEBUG
+            .WithDeveloperTools()
+#endif
+            .WithInterFont()
+            .LogToTrace();
 }
-catch (Exception ex)
-{
-    Console.WriteLine($"Error connecting to hub: {ex.Message}");
-    return;
-}
-
-while (true)
-{
-    var message = Console.ReadLine();
-    if (string.Equals(message, "exit", StringComparison.OrdinalIgnoreCase))
-        break;
-
-    if (!string.IsNullOrWhiteSpace(message))
-    {
-        await connection.InvokeAsync("Sync", message);
-    }
-}
-
-await connection.DisposeAsync();
