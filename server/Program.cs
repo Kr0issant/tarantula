@@ -1,12 +1,15 @@
 using server.Hubs;
+using Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<DeviceRegistry>();
 
 var app = builder.Build();
 
-app.MapGet("/", () => "Starting Server");
+app.MapGet("/", () => "Tarantula Server Running");
 
-app.MapHub<TestHub>("/test");
+app.MapHub<TarantulaHub>("/tarantula");
 
 app.Run();
