@@ -18,18 +18,26 @@ public class SignalRService : IAsyncDisposable
 
     public event Action<ConnectionStatus>? StatusChanged;
     public event Action<string>? MessageReceived;
+    public event Action<string>? DeviceIdAssigned;
     public event Action<string>? ErrorOccurred;
 
-    public async Task ConnectAsync(string hubUrl)
+    public async Task ConnectAsync(string hubUrl, string? deviceId = null, string? deviceNickname = null)
     {
         await DisconnectAsync();
 
         SetStatus(ConnectionStatus.Connecting);
 
+        var urlWithQuery = BuildHubUrl(hubUrl, deviceId, deviceNickname);
+
         _connection = new HubConnectionBuilder()
-            .WithUrl(hubUrl)
+            .WithUrl(urlWithQuery)
             .WithAutomaticReconnect()
             .Build();
+
+        _connection.On<string>("AssignedDeviceId", assignedId =>
+        {
+            DeviceIdAssigned?.Invoke(assignedId);
+        });
 
         _connection.On<string>("ReceiveMessage", message =>
         {
@@ -96,6 +104,22 @@ public class SignalRService : IAsyncDisposable
         }
 
         await _connection.InvokeAsync("Sync", message);
+    }
+
+    private static string BuildHubUrl(string hubUrl, string? deviceId, string? deviceNickname)
+    {
+        var separator = hubUrl.Contains('?') ? "&" : "?";
+        var queryParts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(deviceId))
+            queryParts.Add($"deviceId={Uri.EscapeDataString(deviceId)}");
+
+        if (!string.IsNullOrWhiteSpace(deviceNickname))
+            queryParts.Add($"deviceNickname={Uri.EscapeDataString(deviceNickname)}");
+
+        return queryParts.Count > 0
+            ? $"{hubUrl}{separator}{string.Join("&", queryParts)}"
+            : hubUrl;
     }
 
     private void SetStatus(ConnectionStatus status)

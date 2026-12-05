@@ -4,7 +4,8 @@ namespace client.Models;
 
 public class AppSettings
 {
-    public string HubUrl { get; set; } = "http://100.115.110.3:5168/test";
+    public string HubUrl { get; set; } = "http://100.115.110.3:5168/tarantula";
+    public string? DeviceId { get; set; }
     public string DeviceNickname { get; set; } = Environment.MachineName;
     public bool AutoConnectOnStartup { get; set; } = false;
 

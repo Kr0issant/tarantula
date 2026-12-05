@@ -19,7 +19,7 @@ public class FileMetadata
     public double DownloadProgress { get; set; }
 
     public bool IsPermanent => StorageKind == FileStorageKind.Permanent;
-    public string BadgeText => IsPermanent ? "Permanent" : "Temp (Zone B)";
+    public string BadgeText => IsPermanent ? "Permanent" : "Temporary";
     public string FormattedUploadedAt => UploadedAt.LocalDateTime.ToString("g");
 
     public string FormattedSize

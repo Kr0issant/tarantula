@@ -9,7 +9,7 @@
     <!-- Filter Bar -->
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
       <Button Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All" Padding="14,6"/>
-      <Button Content="Temp (Zone B)" Command="{Binding SetFilterCommand}" CommandParameter="Temp" Padding="14,6"/>
+      <Button Content="Temporary" Command="{Binding SetFilterCommand}" CommandParameter="Temp" Padding="14,6"/>
       <Button Content="Permanent" Command="{Binding SetFilterCommand}" CommandParameter="Permanent" Padding="14,6"/>
     </StackPanel>
 

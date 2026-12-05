@@ -50,6 +50,18 @@ public partial class MainWindowViewModel : ObservableObject
         _signalRService.StatusChanged += status =>
             Dispatcher.UIThread.Post(() => OnConnectionStatusChanged(status));
 
+        _signalRService.DeviceIdAssigned += assignedId =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (Settings.DeviceId != assignedId)
+                {
+                    Settings.DeviceId = assignedId;
+                    _settingsService.Save(Settings);
+                    OnPropertyChanged(nameof(Settings));
+                    Devices.RefreshSelfDevice();
+                }
+            });
+
         _signalRService.ErrorOccurred += error =>
             Dispatcher.UIThread.Post(() => StatusBannerMessage = error);
 
@@ -70,7 +82,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         else
         {
-            await _signalRService.ConnectAsync(Settings.HubUrl);
+            await _signalRService.ConnectAsync(Settings.HubUrl, Settings.DeviceId, Settings.DeviceNickname);
         }
     }
 
@@ -79,7 +91,7 @@ public partial class MainWindowViewModel : ObservableObject
         Settings.HubUrl = hubUrl;
         _settingsService.Save(Settings);
         OnPropertyChanged(nameof(Settings));
-        await _signalRService.ConnectAsync(hubUrl);
+        await _signalRService.ConnectAsync(hubUrl, Settings.DeviceId, Settings.DeviceNickname);
     }
 
     public void UpdateNickname(string nickname)
