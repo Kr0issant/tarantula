@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using client.Services;
 using client.ViewModels;
 using client.Views;
 
@@ -17,9 +18,20 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var settingsService = new SettingsService();
+            var signalRService = new SignalRService();
+            var fileTransferService = new FileTransferService();
+            var hotkeyService = new HotkeyService();
+
+            var mainVm = new MainWindowViewModel(
+                settingsService,
+                signalRService,
+                fileTransferService,
+                hotkeyService);
+
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainViewModel(),
+                DataContext = mainVm
             };
         }
 

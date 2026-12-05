@@ -1,15 +1,83 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="client.App"
-             xmlns:local="using:client"
-             RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
 
-    <Application.DataTemplates>
-        <local:ViewLocator />
-    </Application.DataTemplates>
+    <!-- Global Typography & Surfaces (Avalonia's CSS-like Style Selectors) -->
+    <Style Selector="Window">
+      <Setter Property="Background" Value="#111318"/>
+      <Setter Property="Foreground" Value="#E6EAF2"/>
+      <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
 
-    <Application.Styles>
-        <Fluent2Theme />
-    </Application.Styles>
+    <!-- Cards -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#1A1D24"/>
+      <Setter Property="BorderBrush" Value="#272B36"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Padding" Value="14"/>
+    </Style>
+
+    <Style Selector="Border.topbar">
+      <Setter Property="Background" Value="#161920"/>
+      <Setter Property="BorderBrush" Value="#252933"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="16,10"/>
+    </Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button">
+      <Setter Property="Background" Value="#232834"/>
+      <Setter Property="Foreground" Value="#E6EAF2"/>
+      <Setter Property="BorderBrush" Value="#323846"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2D3342"/>
+    </Style>
+
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="#3B82F6"/>
+      <Setter Property="BorderBrush" Value="#3B82F6"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2563EB"/>
+    </Style>
+
+    <!-- TextBoxes -->
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="#13161C"/>
+      <Setter Property="BorderBrush" Value="#2B303C"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="Padding" Value="10,7"/>
+    </Style>
+
+    <!-- Badges & Muted Text -->
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="#8B94A7"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="#232834"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Padding" Value="7,2"/>
+    </Style>
+
+    <!-- Tabs -->
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Padding" Value="14,8"/>
+    </Style>
+  </Application.Styles>
 </Application>

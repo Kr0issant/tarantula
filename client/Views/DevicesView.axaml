@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:client.ViewModels"
+             xmlns:models="using:client.Models"
+             x:Class="client.Views.DevicesView"
+             x:DataType="vm:DevicesViewModel">
+
+  <DockPanel Margin="12">
+    <!-- Your Device Card -->
+    <Border DockPanel.Dock="Top"
+            Classes="card"
+            Margin="0,0,0,14">
+      <StackPanel Spacing="10">
+        <TextBlock Text="Your Device" FontWeight="SemiBold" FontSize="15"/>
+
+        <Grid ColumnDefinitions="120,*,Auto">
+          <TextBlock Grid.Column="0" Text="Nickname:" VerticalAlignment="Center"/>
+          <TextBox Grid.Column="1" Text="{Binding NicknameInput}"/>
+          <Button Grid.Column="2" Content="Save" Command="{Binding SaveNicknameCommand}" Margin="8,0,0,0" Padding="14,6"/>
+        </Grid>
+
+        <Grid ColumnDefinitions="120,*,Auto">
+          <TextBlock Grid.Column="0" Text="Hub URL:" VerticalAlignment="Center"/>
+          <TextBox Grid.Column="1" Text="{Binding HubUrlInput}" Watermark="http://100.x.x.x:5168/test"/>
+          <Button Grid.Column="2" Content="Connect" Command="{Binding ConnectToHubCommand}" Margin="8,0,0,0" Padding="14,6"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- Connected Devices List -->
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <TextBlock Text="Connected Devices" FontWeight="SemiBold" FontSize="15"/>
+    </StackPanel>
+
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding ConnectedDevices}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:DeviceInfo">
+            <Border Classes="card" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <TextBlock Text="{Binding Nickname}" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding IpAddress}" Opacity="0.65"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8"/>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

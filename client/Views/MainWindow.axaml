@@ -1,22 +1,58 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:client.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:views="using:client.Views"
         x:Class="client.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="client">
+        x:DataType="vm:MainWindowViewModel"
+        Title="Tarantula"
+        Width="900"
+        Height="640"
+        MinWidth="700"
+        MinHeight="480">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+  <DockPanel>
+    <!-- Top Status Bar -->
+    <Border DockPanel.Dock="Top" Classes="topbar">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Ellipse Width="10" Height="10" Fill="{Binding ConnectionStatusBrush}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding ConnectionStatusText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </StackPanel>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="20,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Settings.HubUrl, StringFormat='Hub: {0}'}" Classes="muted"/>
+          <TextBlock Text="{Binding Settings.DeviceNickname, StringFormat='Device: {0}'}" Classes="muted"/>
+        </StackPanel>
 
+        <Button Grid.Column="2"
+                Classes="primary"
+                Content="{Binding ConnectButtonText}"
+                Command="{Binding ConnectOrDisconnectCommand}"/>
+      </Grid>
+    </Border>
+
+    <!-- Optional Error/Status Banner -->
+    <Border DockPanel.Dock="Top"
+            IsVisible="{Binding StatusBannerMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Background="#33FF4444"
+            Padding="14,6">
+      <TextBlock Text="{Binding StatusBannerMessage}" Foreground="IndianRed" TextWrapping="Wrap"/>
+    </Border>
+
+    <!-- Main Navigation Tabs -->
+    <TabControl Margin="8">
+      <TabItem Header="Feed">
+        <views:FeedView DataContext="{Binding Feed}"/>
+      </TabItem>
+      <TabItem Header="Files">
+        <views:FilesView DataContext="{Binding Files}"/>
+      </TabItem>
+      <TabItem Header="Devices">
+        <views:DevicesView DataContext="{Binding Devices}"/>
+      </TabItem>
+      <TabItem Header="Settings">
+        <views:SettingsView DataContext="{Binding SettingsVm}"/>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
 </Window>

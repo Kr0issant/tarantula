@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:client.ViewModels"
+             xmlns:models="using:client.Models"
+             x:Class="client.Views.FeedView"
+             x:DataType="vm:FeedViewModel">
+
+  <DockPanel Margin="12" Background="Transparent" DragDrop.AllowDrop="True">
+    <!-- Quick Send / Drop Zone -->
+    <Border DockPanel.Dock="Top"
+            Classes="card"
+            Margin="0,0,0,12">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBox Grid.Column="0"
+                   Watermark="Type or paste text to sync to hub..."
+                   Text="{Binding TextInput}"
+                   AcceptsReturn="False"/>
+          <Button Grid.Column="1"
+                  Classes="primary"
+                  Content="Send Text"
+                  Command="{Binding SendTextCommand}"
+                  Margin="8,0,0,0"/>
+          <Button Grid.Column="2"
+                  Content="Pick File"
+                  Click="OnPickFileClick"
+                  Margin="8,0,0,0"/>
+        </Grid>
+
+        <TextBlock Text="Drag and drop a file anywhere here to upload"
+                   Classes="muted"/>
+
+        <TextBlock Text="{Binding InfoMessage}"
+                   IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   Opacity="0.85"
+                   TextWrapping="Wrap"/>
+
+        <!-- Staged Files Queue -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasStagedFiles}">
+          <ItemsControl ItemsSource="{Binding StagedFiles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:PendingUploadFile">
+                <Border Background="#13161C"
+                        BorderBrush="#2B303C"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,6"
+                        Margin="0,0,0,4">
+                  <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding FileName}" FontWeight="Medium"/>
+                      <TextBlock Text="{Binding FormattedSize}" Classes="muted" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="1"
+                              Content="Keep Permanently"
+                              IsChecked="{Binding KeepPermanently}"
+                              Margin="8,0"/>
+                    <Button Grid.Column="2"
+                            Content="Remove"
+                            Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).RemoveStagedFileCommand}"
+                            CommandParameter="{Binding}"
+                            Padding="10,4"/>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Button Classes="primary"
+                  Content="Upload Staged Files"
+                  Command="{Binding UploadStagedFilesCommand}"
+                  HorizontalAlignment="Right"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Unified History List -->
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding HistoryItems}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:ClipboardItem">
+            <Border Classes="card" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding SenderNickname}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding FormattedTimestamp}" Opacity="0.6"/>
+                  </StackPanel>
+
+                  <TextBlock Text="{Binding TextContent}"
+                             IsVisible="{Binding IsText}"
+                             TextWrapping="Wrap"/>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsFile}">
+                    <TextBlock Text="{Binding FileName}" FontWeight="Medium"/>
+                    <TextBlock Text="{Binding FormattedSize}" Opacity="0.7"/>
+                    <TextBlock Text="{Binding FileStatus}" Opacity="0.7"/>
+                  </StackPanel>
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Content="Copy"
+                        IsVisible="{Binding IsText}"
+                        Click="OnCopyTextClick"
+                        Tag="{Binding TextContent}"
+                        VerticalAlignment="Center"
+                        Padding="12,5"/>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
