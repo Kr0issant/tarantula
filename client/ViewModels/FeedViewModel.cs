@@ -33,17 +33,28 @@ public partial class FeedViewModel : ObservableObject
         _fileTransferService = fileTransferService;
         _settings = settings;
 
-        _signalRService.MessageReceived += message =>
+        _signalRService.ClipboardUpdated += entries =>
         {
             Dispatcher.UIThread.Post(() =>
             {
-                AddHistoryItem(new ClipboardItem
+                var localFiles = HistoryItems.Where(i => i.IsFile).ToList();
+                HistoryItems.Clear();
+
+                foreach (var entry in entries.OrderByDescending(e => e.CreatedAt))
                 {
-                    Kind = FeedItemKind.Text,
-                    TextContent = message,
-                    SenderNickname = "Remote",
-                    Timestamp = DateTimeOffset.Now
-                });
+                    HistoryItems.Add(new ClipboardItem
+                    {
+                        Kind = FeedItemKind.Text,
+                        TextContent = entry.Text,
+                        SenderNickname = entry.SenderNickname,
+                        Timestamp = new DateTimeOffset(DateTime.SpecifyKind(entry.CreatedAt, DateTimeKind.Utc))
+                    });
+                }
+
+                foreach (var file in localFiles)
+                {
+                    HistoryItems.Add(file);
+                }
             });
         };
     }
@@ -57,15 +68,7 @@ public partial class FeedViewModel : ObservableObject
         var text = TextInput.Trim();
         InfoMessage = null;
 
-        await _signalRService.SendTextAsync(text);
-
-        AddHistoryItem(new ClipboardItem
-        {
-            Kind = FeedItemKind.Text,
-            TextContent = text,
-            SenderNickname = _settings.DeviceNickname,
-            Timestamp = DateTimeOffset.Now
-        });
+        await _signalRService.SendTextAsync(_settings.DeviceId ?? string.Empty, text);
 
         TextInput = string.Empty;
     }

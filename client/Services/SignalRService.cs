@@ -10,6 +10,9 @@ public enum ConnectionStatus
     Reconnecting
 }
 
+public record ServerClipboardEntry(string SenderNickname, string Text, DateTime CreatedAt);
+public record ServerDeviceInfo(string? ConnectionId, string Nickname, DateTime LastActive);
+
 public class SignalRService : IAsyncDisposable
 {
     private HubConnection? _connection;
@@ -17,8 +20,9 @@ public class SignalRService : IAsyncDisposable
     public ConnectionStatus Status { get; private set; } = ConnectionStatus.Disconnected;
 
     public event Action<ConnectionStatus>? StatusChanged;
-    public event Action<string>? MessageReceived;
     public event Action<string>? DeviceIdAssigned;
+    public event Action<List<ServerClipboardEntry>>? ClipboardUpdated;
+    public event Action<List<ServerDeviceInfo>>? DevicesUpdated;
     public event Action<string>? ErrorOccurred;
 
     public async Task ConnectAsync(string hubUrl, string? deviceId = null, string? deviceNickname = null)
@@ -39,9 +43,14 @@ public class SignalRService : IAsyncDisposable
             DeviceIdAssigned?.Invoke(assignedId);
         });
 
-        _connection.On<string>("ReceiveMessage", message =>
+        _connection.On<List<ServerClipboardEntry>>("ClipboardUpdated", entries =>
         {
-            MessageReceived?.Invoke(message);
+            ClipboardUpdated?.Invoke(entries);
+        });
+
+        _connection.On<List<ServerDeviceInfo>>("DevicesUpdated", devices =>
+        {
+            DevicesUpdated?.Invoke(devices);
         });
 
         _connection.Reconnecting += _ =>
@@ -95,7 +104,7 @@ public class SignalRService : IAsyncDisposable
         }
     }
 
-    public async Task SendTextAsync(string message)
+    public async Task SendTextAsync(string deviceId, string text)
     {
         if (_connection is null || _connection.State != HubConnectionState.Connected)
         {
@@ -103,7 +112,15 @@ public class SignalRService : IAsyncDisposable
             return;
         }
 
-        await _connection.InvokeAsync("Sync", message);
+        await _connection.InvokeAsync("SyncText", deviceId, text);
+    }
+
+    public async Task SetNicknameAsync(string nickname)
+    {
+        if (_connection is null || _connection.State != HubConnectionState.Connected)
+            return;
+
+        await _connection.InvokeAsync("SetNickname", nickname);
     }
 
     private static string BuildHubUrl(string hubUrl, string? deviceId, string? deviceNickname)

@@ -44,7 +44,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         Feed = new FeedViewModel(signalRService, fileTransferService, _settings);
         Files = new FilesViewModel(fileTransferService, _settings);
-        Devices = new DevicesViewModel(this, _settings);
+        Devices = new DevicesViewModel(this, signalRService, _settings);
         SettingsVm = new SettingsViewModel(settingsService, _settings, this);
 
         _signalRService.StatusChanged += status =>
