@@ -25,8 +25,13 @@ public class DeviceInfo
         }
     }
 
+    public void UpdateLastActive()
+    {
+        LastActive = DateTime.UtcNow;
+    }
+
     public bool IsValid()
     {
-        return ConnectionId is not null || ((DateTime.Now - LastActive).Minutes < ServerConfig.DEVICE_TIMEOUT_MINUTES);
+        return ConnectionId is not null || ((DateTime.UtcNow - LastActive).TotalMinutes < ServerConfig.DEVICE_TIMEOUT_MINUTES);
     }
 }

@@ -35,20 +35,32 @@ public class DeviceRegistry
         return _devices.TryGetValue(deviceId, out device);
     }
 
-    public void UpdateNickname(string deviceId, string newNickname)
+    public List<string> GetAllDevices()
     {
-        if (_devices.TryGetValue(deviceId, out DeviceInfo? device))
+        List<string> devices = new List<string>();
+        foreach (var device in _devices.Values)
         {
-            device.ChangeNickname(newNickname);
+            devices.Add(device.Nickname);
+        }
+        return devices;
+    }
+
+    public void UpdateNickname(string connectionId, string newNickname)
+    {
+        var match = _devices.FirstOrDefault(kvp => kvp.Value.ConnectionId == connectionId);
+        if (match.Key is not null)
+        {
+            match.Value.ChangeNickname(newNickname);
         }
     }
 
-    public void RemoveByConnectionId(string connectionId)
+    public void RemoveDevice(string connectionId)
     {
         var match = _devices.FirstOrDefault(kvp => kvp.Value.ConnectionId == connectionId);
         if (match.Key is not null)
         {
             // TODO: set connection id to null and only remove after timeout (isvalid is false)
+            match.Value.UpdateLastActive();
             _devices.TryRemove(match);
         }
     }
