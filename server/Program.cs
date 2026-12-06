@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<DeviceRegistry>();
+builder.Services.AddSingleton<ClipboardHistoryService>();
 
 var app = builder.Build();
 
