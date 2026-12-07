@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using client.ViewModels;
@@ -11,6 +12,7 @@ public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _clipboardTimer;
     private string? _lastSeenClipboardText;
+    private bool _forceClose;
 
     public MainWindow()
     {
@@ -23,6 +25,53 @@ public partial class MainWindow : Window
         _clipboardTimer.Tick += OnClipboardTick;
         Opened += OnWindowOpened;
         Closing += OnWindowClosing;
+        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    public void ForceClose()
+    {
+        _forceClose = true;
+        Close();
+    }
+
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm)
+            return;
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            var tab = e.Key switch
+            {
+                Key.D1 or Key.NumPad1 => 0,
+                Key.D2 or Key.NumPad2 => 1,
+                Key.D3 or Key.NumPad3 => 2,
+                Key.D4 or Key.NumPad4 => 3,
+                Key.D5 or Key.NumPad5 => 4,
+                _ => -1
+            };
+
+            if (tab >= 0)
+            {
+                vm.SelectedTabIndex = tab;
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            if (vm.IsFilesActive && !string.IsNullOrEmpty(vm.Files.SearchQuery))
+            {
+                vm.Files.SearchQuery = string.Empty;
+                e.Handled = true;
+            }
+            else if (vm.IsFeedActive && vm.Feed.HasStagedFiles)
+            {
+                vm.Feed.StagedFiles.Clear();
+                e.Handled = true;
+            }
+        }
     }
 
     private void OnWindowOpened(object? sender, EventArgs e)
@@ -63,11 +112,19 @@ public partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        _clipboardTimer.Stop();
         if (DataContext is MainWindowViewModel vm)
         {
             vm.SaveWindowSize(Width, Height);
+
+            if (!_forceClose && vm.Settings.MinimizeToTray)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
         }
+
+        _clipboardTimer.Stop();
     }
 
     private async void OnClipboardTick(object? sender, EventArgs e)

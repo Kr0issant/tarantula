@@ -70,7 +70,8 @@
                       <Button Grid.Column="3"
                               Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).RemoveStagedFileCommand}"
                               CommandParameter="{Binding}"
-                              ToolTip.Tip="Remove"
+                              ToolTip.Tip="Remove staged file"
+                              AutomationProperties.Name="Remove staged file"
                               Padding="8,5">
                         <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12"/>
                       </Button>
@@ -167,6 +168,7 @@
                             Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).OpenItemFolderCommand}"
                             CommandParameter="{Binding}"
                             ToolTip.Tip="Open containing folder"
+                            AutomationProperties.Name="Open containing folder"
                             Padding="9,6">
                       <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14"/>
                     </Button>

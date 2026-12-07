@@ -27,6 +27,11 @@
               <CheckBox Content="Auto-connect on startup" IsChecked="{Binding AutoConnectOnStartup}"/>
               <TextBlock Text="Automatically connect to the saved hub when Tarantula launches." Classes="muted" Margin="28,0,0,0"/>
             </StackPanel>
+
+            <StackPanel Spacing="2">
+              <CheckBox Content="Minimize to system tray on close" IsChecked="{Binding MinimizeToTray}"/>
+              <TextBlock Text="Keep Tarantula running in the background when you close the window." Classes="muted" Margin="28,0,0,0"/>
+            </StackPanel>
           </StackPanel>
         </Border>
 
@@ -56,7 +61,7 @@
               <TextBlock Grid.Column="0" Text="Local Temp Folder" VerticalAlignment="Center" Classes="muted"/>
               <TextBox Grid.Column="1" Text="{Binding LocalTempFolder}"/>
               <Button Grid.Column="2" Content="Browse..." Click="OnBrowseTempFolderClick" Margin="8,0,0,0"/>
-              <Button Grid.Column="3" Command="{Binding OpenTempFolderCommand}" ToolTip.Tip="Open folder" Margin="6,0,0,0" Padding="9,6">
+              <Button Grid.Column="3" Command="{Binding OpenTempFolderCommand}" ToolTip.Tip="Open temp folder" AutomationProperties.Name="Open temp folder" Margin="6,0,0,0" Padding="9,6">
                 <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14"/>
               </Button>
             </Grid>
@@ -65,7 +70,7 @@
               <TextBlock Grid.Column="0" Text="Local Permanent Folder" VerticalAlignment="Center" Classes="muted"/>
               <TextBox Grid.Column="1" Text="{Binding LocalPermanentFolder}"/>
               <Button Grid.Column="2" Content="Browse..." Click="OnBrowsePermanentFolderClick" Margin="8,0,0,0"/>
-              <Button Grid.Column="3" Command="{Binding OpenPermanentFolderCommand}" ToolTip.Tip="Open folder" Margin="6,0,0,0" Padding="9,6">
+              <Button Grid.Column="3" Command="{Binding OpenPermanentFolderCommand}" ToolTip.Tip="Open permanent folder" AutomationProperties.Name="Open permanent folder" Margin="6,0,0,0" Padding="9,6">
                 <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14"/>
               </Button>
             </Grid>

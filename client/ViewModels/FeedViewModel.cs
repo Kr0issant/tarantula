@@ -46,6 +46,7 @@ public partial class FeedViewModel : ObservableObject
         _settings = settings;
 
         HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
+        StagedFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasStagedFiles));
 
         _signalRService.ClipboardHistoryReceived += entries =>
         {

@@ -19,4 +19,5 @@ Avalonia UI (.NET 9) desktop application using `CommunityToolkit.Mvvm`.
 - **Files**: Filter by **All / Temporary / Permanent**, search by filename or sender, paginate, and download files to `LocalPermanentFolder` (defaults to OS `Downloads`).
 - **Transfers**: Live upload/download history (excluding quickies) with progress bar, transferred bytes, speed (`MB/s`), ETA, **Cancel**, and **Open Folder**.
 - **Devices**: Set device nickname, update Hub URL, view assigned `DeviceId`, and monitor connected devices.
-- **Settings**: Configure Hub URL (with validation), auto-connect, separate `AutoSyncLocalClipboard` / `AutoSyncHubClipboard` toggles, `LocalTempFolder`, `LocalPermanentFolder`, and max quick files kept.
+- **Settings**: Configure Hub URL (with validation), auto-connect, minimize-to-tray on close, separate `AutoSyncLocalClipboard` / `AutoSyncHubClipboard` toggles, `LocalTempFolder`, `LocalPermanentFolder`, and max quick files kept.
+- **Desktop Integration & Shortcuts**: System tray icon with **Open Tarantula / Connect / Quit**, `Ctrl+1`–`5` to switch tabs, and `Escape` to clear search or staged files.
