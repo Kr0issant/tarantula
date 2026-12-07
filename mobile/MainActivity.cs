@@ -12,6 +12,7 @@ namespace mobile;
 [Activity(
     Label = "Tarantula",
     Theme = "@style/MyTheme.NoActionBar",
+    Icon = "@mipmap/ic_launcher",
     MainLauncher = true,
     LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
