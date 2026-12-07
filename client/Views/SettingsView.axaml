@@ -19,8 +19,10 @@
       <!-- Clipboard -->
       <StackPanel Spacing="8">
         <TextBlock Text="Clipboard" FontWeight="SemiBold" FontSize="15"/>
-        <CheckBox Content="Integrate with system clipboard (auto-sync new copies)"
-                  IsChecked="{Binding IntegrateClipboard}"/>
+        <CheckBox Content="Auto-send local clipboard copies to hub"
+                  IsChecked="{Binding AutoSyncLocalClipboard}"/>
+        <CheckBox Content="Auto-copy incoming hub entries to local clipboard"
+                  IsChecked="{Binding AutoSyncHubClipboard}"/>
       </StackPanel>
 
       <!-- Storage -->

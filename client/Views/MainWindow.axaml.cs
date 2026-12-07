@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm)
             return;
 
-        if (!vm.Settings.IntegrateClipboard || vm.ConnectionStatusText != "Connected")
+        if (!vm.Settings.AutoSyncLocalClipboard || vm.ConnectionStatusText != "Connected")
             return;
 
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;

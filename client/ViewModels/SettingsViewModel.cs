@@ -18,7 +18,10 @@ public partial class SettingsViewModel : ObservableObject
     private bool _autoConnectOnStartup;
 
     [ObservableProperty]
-    private bool _integrateClipboard;
+    private bool _autoSyncLocalClipboard;
+
+    [ObservableProperty]
+    private bool _autoSyncHubClipboard;
 
     [ObservableProperty]
     private string _localTempFolder;
@@ -43,7 +46,8 @@ public partial class SettingsViewModel : ObservableObject
 
         _hubUrl = settings.HubUrl;
         _autoConnectOnStartup = settings.AutoConnectOnStartup;
-        _integrateClipboard = settings.IntegrateClipboard;
+        _autoSyncLocalClipboard = settings.AutoSyncLocalClipboard;
+        _autoSyncHubClipboard = settings.AutoSyncHubClipboard;
         _localTempFolder = settings.LocalTempFolder;
         _localPermanentFolder = settings.LocalPermanentFolder;
         _maxZoneAFiles = settings.MaxZoneAFiles;
@@ -54,7 +58,8 @@ public partial class SettingsViewModel : ObservableObject
     {
         _settings.HubUrl = HubUrl.Trim();
         _settings.AutoConnectOnStartup = AutoConnectOnStartup;
-        _settings.IntegrateClipboard = IntegrateClipboard;
+        _settings.AutoSyncLocalClipboard = AutoSyncLocalClipboard;
+        _settings.AutoSyncHubClipboard = AutoSyncHubClipboard;
         _settings.LocalTempFolder = LocalTempFolder.Trim();
         _settings.LocalPermanentFolder = LocalPermanentFolder.Trim();
         _settings.MaxZoneAFiles = Math.Max(1, MaxZoneAFiles);

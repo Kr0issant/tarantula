@@ -77,7 +77,7 @@ public partial class MainWindowViewModel : ObservableObject
         _signalRService.TextReceived += entry =>
             Dispatcher.UIThread.Post(() =>
             {
-                if (Settings.IntegrateClipboard)
+                if (Settings.AutoSyncHubClipboard)
                 {
                     RemoteTextForClipboard?.Invoke(entry.Text);
                 }

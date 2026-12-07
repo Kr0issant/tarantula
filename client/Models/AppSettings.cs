@@ -9,7 +9,8 @@ public class AppSettings
     public string DeviceNickname { get; set; } = Environment.MachineName;
     public bool AutoConnectOnStartup { get; set; } = false;
 
-    public bool IntegrateClipboard { get; set; } = false;
+    public bool AutoSyncLocalClipboard { get; set; } = false;
+    public bool AutoSyncHubClipboard { get; set; } = false;
 
     public string LocalTempFolder { get; set; } = Path.Combine(
         Path.GetTempPath(),

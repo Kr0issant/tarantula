@@ -193,7 +193,7 @@ public partial class FeedViewModel : ObservableObject
                     Timestamp = new DateTimeOffset(DateTime.SpecifyKind(metadata.UploadedAt, DateTimeKind.Utc))
                 });
 
-                if (_settings.IntegrateClipboard)
+                if (_settings.AutoSyncHubClipboard)
                 {
                     RemoteFileForClipboard?.Invoke(localPath);
                 }
