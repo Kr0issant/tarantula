@@ -16,7 +16,7 @@
                  TextWrapping="Wrap"
                  MaxHeight="100"/>
 
-        <Grid ColumnDefinitions="*,*,*">
+        <Grid ColumnDefinitions="*,*">
           <Button Grid.Column="0"
                   Classes="primary"
                   Content="Send"
@@ -25,18 +25,17 @@
                   HorizontalContentAlignment="Center"
                   Margin="0,0,4,0"/>
           <Button Grid.Column="1"
-                  Content="Paste &amp; Send"
-                  Click="OnPasteAndSendClick"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Center"
-                  Margin="2,0"/>
-          <Button Grid.Column="2"
                   Content="Pick File"
                   Click="OnPickFileClick"
                   HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center"
                   Margin="4,0,0,0"/>
         </Grid>
+
+        <Button Content="Paste &amp; Send Clipboard"
+                Click="OnPasteAndSendClick"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"/>
 
         <!-- Staged Files -->
         <StackPanel Spacing="6" IsVisible="{Binding HasStagedFiles}">

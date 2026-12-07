@@ -54,7 +54,10 @@
 
           <StackPanel Spacing="4">
             <TextBlock Text="Downloads Folder" Classes="muted"/>
-            <TextBox Text="{Binding LocalPermanentFolder}"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Grid.Column="0" Text="{Binding LocalPermanentFolder}"/>
+              <Button Grid.Column="1" Content="Browse" Click="OnBrowsePermanentFolderClick" Margin="8,0,0,0"/>
+            </Grid>
           </StackPanel>
 
           <StackPanel Spacing="4">
