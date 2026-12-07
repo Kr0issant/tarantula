@@ -158,7 +158,7 @@ public class SignalRService : IAsyncDisposable
 
     private static string BuildHubUrl(string hubUrl, string? deviceId, string? deviceNickname)
     {
-        var baseUrl = hubUrl.TrimEnd('/');
+        var baseUrl = hubUrl.Trim().TrimEnd('/');
         if (!baseUrl.EndsWith("/tarantula", StringComparison.OrdinalIgnoreCase))
         {
             baseUrl += "/tarantula";

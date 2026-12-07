@@ -1,6 +1,8 @@
-# Tarantula
+# Tarantula 🕷️
 
-A self-hosted clipboard and file-sharing tool for your devices over LAN or Tailscale. One machine runs the hub server, and your other devices connect to it to share text snippets, quick files, and larger temporary or permanent files without relying on third-party cloud storage.
+A self-hosted clipboard and file-sharing tool for your devices over LAN or Tailscale.
+
+One machine runs the hub server, and your other devices connect to it to share text snippets, quick files, and larger temporary or permanent files without relying on third-party cloud storage.
 
 ---
 
