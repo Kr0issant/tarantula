@@ -40,7 +40,7 @@
     </Border>
 
     <!-- Main Navigation Tabs -->
-    <TabControl Margin="8">
+    <TabControl Margin="8" SelectedIndex="{Binding SelectedTabIndex}">
       <TabItem Header="Feed">
         <views:FeedView DataContext="{Binding Feed}"/>
       </TabItem>

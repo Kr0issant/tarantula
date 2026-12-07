@@ -33,6 +33,9 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string? _statusBannerMessage;
 
+    [ObservableProperty]
+    private int _selectedTabIndex;
+
     public event Action<string>? RemoteTextForClipboard;
 
     public FeedViewModel Feed { get; }
