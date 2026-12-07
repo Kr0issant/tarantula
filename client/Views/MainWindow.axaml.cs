@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using client.ViewModels;
 
@@ -35,6 +37,21 @@ public partial class MainWindow : Window
                 {
                     await clipboard.SetTextAsync(text);
                 }
+            };
+
+            vm.Feed.RemoteFileForClipboard += async localPath =>
+            {
+                var topLevel = TopLevel.GetTopLevel(this);
+                if (topLevel?.Clipboard is null)
+                    return;
+
+                var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(localPath);
+                if (storageFile is null)
+                    return;
+
+                var data = new DataTransfer();
+                data.Add(DataTransferItem.CreateFile(storageFile));
+                await topLevel.Clipboard.SetDataAsync(data);
             };
         }
 

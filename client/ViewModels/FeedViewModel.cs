@@ -22,6 +22,8 @@ public partial class FeedViewModel : ObservableObject
     public ObservableCollection<ClipboardItem> HistoryItems { get; } = [];
     public ObservableCollection<PendingUploadFile> StagedFiles { get; } = [];
 
+    public event Action<string>? RemoteFileForClipboard;
+
     public bool HasStagedFiles => StagedFiles.Count > 0;
 
     public FeedViewModel(
@@ -190,6 +192,11 @@ public partial class FeedViewModel : ObservableObject
                     FileStatus = "Auto-downloaded",
                     Timestamp = new DateTimeOffset(DateTime.SpecifyKind(metadata.UploadedAt, DateTimeKind.Utc))
                 });
+
+                if (_settings.IntegrateClipboard)
+                {
+                    RemoteFileForClipboard?.Invoke(localPath);
+                }
             });
         }
         catch (Exception ex)
