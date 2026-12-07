@@ -107,13 +107,18 @@
                   </StackPanel>
                 </StackPanel>
 
-                <Button Grid.Column="1"
-                        Content="Copy"
-                        IsVisible="{Binding IsText}"
-                        Click="OnCopyTextClick"
-                        Tag="{Binding TextContent}"
-                        VerticalAlignment="Center"
-                        Padding="12,5"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Button Content="Copy"
+                          IsVisible="{Binding IsText}"
+                          Click="OnCopyTextClick"
+                          Tag="{Binding TextContent}"
+                          Padding="12,5"/>
+                  <Button Content="Copy File"
+                          IsVisible="{Binding IsFile}"
+                          Click="OnCopyFileClick"
+                          Tag="{Binding LocalFilePath}"
+                          Padding="12,5"/>
+                </StackPanel>
               </Grid>
             </Border>
           </DataTemplate>

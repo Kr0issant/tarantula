@@ -99,4 +99,22 @@ public partial class FeedView : UserControl
             }
         }
     }
+
+    private async void OnCopyFileClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string localPath } && !string.IsNullOrEmpty(localPath))
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel?.Clipboard is null)
+                return;
+
+            var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(localPath);
+            if (storageFile is null)
+                return;
+
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateFile(storageFile));
+            await topLevel.Clipboard.SetDataAsync(data);
+        }
+    }
 }
