@@ -69,7 +69,7 @@ public partial class FeedView : UserControl
 
     private async void OnCopyTextClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string text })
+        if (sender is Avalonia.Controls.Button { Tag: string text })
         {
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
             if (clipboard is not null)

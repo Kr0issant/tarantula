@@ -26,12 +26,12 @@ public class TarantulaForegroundService : Service
             ? PendingIntent.GetActivity(this, 0, launchIntent, PendingIntentFlags.Immutable)
             : null;
 
-        var builder = new NotificationCompat.Builder(this, channelId)
-            .SetContentTitle("Tarantula")
-            .SetContentText("Connected to clipboard & file hub")
-            .SetSmallIcon(Android.Resource.Drawable.StatNotifySync)
-            .SetOngoing(true)
-            .SetSilent(true);
+        var builder = new NotificationCompat.Builder(this, channelId);
+        builder.SetContentTitle("Tarantula");
+        builder.SetContentText("Connected to clipboard & file hub");
+        builder.SetSmallIcon(Android.Resource.Drawable.StatNotifySync);
+        builder.SetOngoing(true);
+        builder.SetSilent(true);
 
         if (!showNotification)
         {
@@ -44,6 +44,8 @@ public class TarantulaForegroundService : Service
         }
 
         var notification = builder.Build();
+        if (notification is null)
+            return StartCommandResult.Sticky;
 
         if (OperatingSystem.IsAndroidVersionAtLeast(29))
         {
