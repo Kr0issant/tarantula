@@ -22,13 +22,16 @@ public partial class MainWindow : Window
         };
         _clipboardTimer.Tick += OnClipboardTick;
         Opened += OnWindowOpened;
-        Closed += (_, _) => _clipboardTimer.Stop();
+        Closing += OnWindowClosing;
     }
 
     private void OnWindowOpened(object? sender, EventArgs e)
     {
         if (DataContext is MainWindowViewModel vm)
         {
+            Width = vm.Settings.WindowWidth;
+            Height = vm.Settings.WindowHeight;
+
             vm.RemoteTextForClipboard += async text =>
             {
                 _lastSeenClipboardText = text;
@@ -56,6 +59,15 @@ public partial class MainWindow : Window
         }
 
         _clipboardTimer.Start();
+    }
+
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        _clipboardTimer.Stop();
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.SaveWindowSize(Width, Height);
+        }
     }
 
     private async void OnClipboardTick(object? sender, EventArgs e)

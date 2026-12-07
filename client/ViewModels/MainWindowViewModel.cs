@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -12,6 +13,8 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly SettingsService _settingsService;
     private readonly SignalRService _signalRService;
 
+    public ToastService Toast { get; }
+
     [ObservableProperty]
     private AppSettings _settings;
 
@@ -25,16 +28,24 @@ public partial class MainWindowViewModel : ObservableObject
     private string _connectionStatusText = "Disconnected";
 
     [ObservableProperty]
-    private IBrush _connectionStatusBrush = Brushes.Gray;
+    private IBrush _connectionStatusBrush = Brushes.IndianRed;
 
     [ObservableProperty]
     private string _connectButtonText = "Connect";
 
     [ObservableProperty]
-    private string? _statusBannerMessage;
-
-    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFeedActive))]
+    [NotifyPropertyChangedFor(nameof(IsFilesActive))]
+    [NotifyPropertyChangedFor(nameof(IsDevicesActive))]
+    [NotifyPropertyChangedFor(nameof(IsSettingsActive))]
     private int _selectedTabIndex;
+
+    public bool IsFeedActive => SelectedTabIndex == 0;
+    public bool IsFilesActive => SelectedTabIndex == 1;
+    public bool IsDevicesActive => SelectedTabIndex == 2;
+    public bool IsSettingsActive => SelectedTabIndex == 3;
+
+    public ObservableCollection<ToastItem> Toasts => Toast.Toasts;
 
     public event Action<string>? RemoteTextForClipboard;
 
@@ -46,10 +57,12 @@ public partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(
         SettingsService settingsService,
         SignalRService signalRService,
-        FileTransferService fileTransferService)
+        FileTransferService fileTransferService,
+        ToastService toastService)
     {
         _settingsService = settingsService;
         _signalRService = signalRService;
+        Toast = toastService;
         _settings = _settingsService.Load();
         _hubUrl = _settings.HubUrl;
         _deviceNickname = _settings.DeviceNickname;
@@ -84,7 +97,7 @@ public partial class MainWindowViewModel : ObservableObject
             });
 
         _signalRService.ErrorOccurred += error =>
-            Dispatcher.UIThread.Post(() => StatusBannerMessage = error);
+            Dispatcher.UIThread.Post(() => Toast.Show(error, ToastKind.Error));
 
         if (_settings.AutoConnectOnStartup)
         {
@@ -92,11 +105,18 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    private void SelectTab(string indexStr)
+    {
+        if (int.TryParse(indexStr, out var idx))
+        {
+            SelectedTabIndex = idx;
+        }
+    }
+
     [RelayCommand(AllowConcurrentExecutions = true)]
     public async Task ConnectOrDisconnectAsync()
     {
-        StatusBannerMessage = null;
-
         if (_signalRService.Status is ConnectionStatus.Connected or ConnectionStatus.Connecting or ConnectionStatus.Reconnecting)
         {
             await _signalRService.DisconnectAsync();
@@ -129,6 +149,16 @@ public partial class MainWindowViewModel : ObservableObject
         DeviceNickname = Settings.DeviceNickname;
     }
 
+    public void SaveWindowSize(double width, double height)
+    {
+        if (width >= 700 && height >= 480)
+        {
+            Settings.WindowWidth = width;
+            Settings.WindowHeight = height;
+            _settingsService.Save(Settings);
+        }
+    }
+
     private void OnConnectionStatusChanged(ConnectionStatus status)
     {
         switch (status)
@@ -137,6 +167,7 @@ public partial class MainWindowViewModel : ObservableObject
                 ConnectionStatusText = "Connected";
                 ConnectionStatusBrush = Brushes.LimeGreen;
                 ConnectButtonText = "Disconnect";
+                Toast.Show("Connected to hub", ToastKind.Success, 2200);
                 break;
             case ConnectionStatus.Connecting:
                 ConnectionStatusText = "Connecting...";

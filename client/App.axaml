@@ -2,82 +2,155 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="client.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Surface & Color Tokens -->
+    <Color x:Key="BgBaseColor">#0E1015</Color>
+    <Color x:Key="BgSidebarColor">#13161D</Color>
+    <Color x:Key="BgSurfaceColor">#181C24</Color>
+    <Color x:Key="BgElevatedColor">#1F2430</Color>
+    <Color x:Key="BgHoverColor">#262C3B</Color>
+    <Color x:Key="BorderSubtleColor">#262B38</Color>
+    <Color x:Key="AccentPrimaryColor">#3B82F6</Color>
+    <Color x:Key="AccentHoverColor">#2563EB</Color>
+    <Color x:Key="TextPrimaryColor">#EDF1F7</Color>
+    <Color x:Key="TextMutedColor">#8C96AA</Color>
+
+    <SolidColorBrush x:Key="BgBase" Color="{StaticResource BgBaseColor}"/>
+    <SolidColorBrush x:Key="BgSidebar" Color="{StaticResource BgSidebarColor}"/>
+    <SolidColorBrush x:Key="BgSurface" Color="{StaticResource BgSurfaceColor}"/>
+    <SolidColorBrush x:Key="BgElevated" Color="{StaticResource BgElevatedColor}"/>
+    <SolidColorBrush x:Key="BgHover" Color="{StaticResource BgHoverColor}"/>
+    <SolidColorBrush x:Key="BorderSubtle" Color="{StaticResource BorderSubtleColor}"/>
+    <SolidColorBrush x:Key="AccentPrimary" Color="{StaticResource AccentPrimaryColor}"/>
+    <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextMuted" Color="{StaticResource TextMutedColor}"/>
+
+    <!-- Vector Icons (24x24 viewBox) -->
+    <StreamGeometry x:Key="IconFeed">M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z</StreamGeometry>
+    <StreamGeometry x:Key="IconFiles">M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z</StreamGeometry>
+    <StreamGeometry x:Key="IconDevices">M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z</StreamGeometry>
+    <StreamGeometry x:Key="IconSettings">M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z</StreamGeometry>
+    <StreamGeometry x:Key="IconCopy">M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z</StreamGeometry>
+    <StreamGeometry x:Key="IconDownload">M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z</StreamGeometry>
+    <StreamGeometry x:Key="IconFolder">M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z</StreamGeometry>
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
 
-    <!-- Global Typography & Surfaces (Avalonia's CSS-like Style Selectors) -->
+    <!-- Global Typography & Surfaces -->
     <Style Selector="Window">
-      <Setter Property="Background" Value="#111318"/>
-      <Setter Property="Foreground" Value="#E6EAF2"/>
+      <Setter Property="Background" Value="{StaticResource BgBase}"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
       <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
       <Setter Property="FontSize" Value="13"/>
     </Style>
 
-    <!-- Cards -->
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="20"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+    </Style>
+
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+    </Style>
+
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+
+    <!-- Surfaces & Cards -->
+    <Style Selector="Border.sidebar">
+      <Setter Property="Background" Value="{StaticResource BgSidebar}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+      <Setter Property="BorderThickness" Value="0,0,1,0"/>
+    </Style>
+
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="#1A1D24"/>
-      <Setter Property="BorderBrush" Value="#272B36"/>
+      <Setter Property="Background" Value="{StaticResource BgSurface}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="10"/>
       <Setter Property="Padding" Value="14"/>
     </Style>
 
-    <Style Selector="Border.topbar">
-      <Setter Property="Background" Value="#161920"/>
-      <Setter Property="BorderBrush" Value="#252933"/>
-      <Setter Property="BorderThickness" Value="0,0,0,1"/>
-      <Setter Property="Padding" Value="16,10"/>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Padding" Value="8,2"/>
+    </Style>
+
+    <Style Selector="Border.toast">
+      <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="14,10"/>
+      <Setter Property="BoxShadow" Value="0 8 24 0 #66000000"/>
     </Style>
 
     <!-- Buttons -->
     <Style Selector="Button">
-      <Setter Property="Background" Value="#232834"/>
-      <Setter Property="Foreground" Value="#E6EAF2"/>
-      <Setter Property="BorderBrush" Value="#323846"/>
+      <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="7"/>
-      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Padding" Value="13,7"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#2D3342"/>
+      <Setter Property="Background" Value="{StaticResource BgHover}"/>
+    </Style>
+    <Style Selector="Button:focus-visible">
+      <Setter Property="BorderBrush" Value="{StaticResource AccentPrimary}"/>
     </Style>
 
     <Style Selector="Button.primary">
-      <Setter Property="Background" Value="#3B82F6"/>
-      <Setter Property="BorderBrush" Value="#3B82F6"/>
+      <Setter Property="Background" Value="{StaticResource AccentPrimary}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource AccentPrimary}"/>
       <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#2563EB"/>
+      <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+    </Style>
+
+    <!-- Sidebar Navigation Buttons -->
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+    </Style>
+    <Style Selector="Button.nav.active">
+      <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
     <!-- TextBoxes -->
     <Style Selector="TextBox">
-      <Setter Property="Background" Value="#13161C"/>
-      <Setter Property="BorderBrush" Value="#2B303C"/>
+      <Setter Property="Background" Value="#11141B"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="7"/>
       <Setter Property="Padding" Value="10,7"/>
     </Style>
-
-    <!-- Badges & Muted Text -->
-    <Style Selector="TextBlock.muted">
-      <Setter Property="Foreground" Value="#8B94A7"/>
-      <Setter Property="FontSize" Value="12"/>
-    </Style>
-    <Style Selector="Border.badge">
-      <Setter Property="Background" Value="#232834"/>
-      <Setter Property="CornerRadius" Value="5"/>
-      <Setter Property="Padding" Value="7,2"/>
-    </Style>
-
-    <!-- Tabs -->
-    <Style Selector="TabItem">
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FontWeight" Value="Medium"/>
-      <Setter Property="Padding" Value="14,8"/>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{StaticResource AccentPrimary}"/>
     </Style>
   </Application.Styles>
 </Application>

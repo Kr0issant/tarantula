@@ -2,57 +2,116 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:client.ViewModels"
         xmlns:views="using:client.Views"
+        xmlns:services="using:client.Services"
         x:Class="client.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Tarantula"
-        Width="900"
-        Height="640"
-        MinWidth="700"
-        MinHeight="480">
+        Width="960"
+        Height="660"
+        MinWidth="740"
+        MinHeight="500">
 
-  <DockPanel>
-    <!-- Top Status Bar -->
-    <Border DockPanel.Dock="Top" Classes="topbar">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Ellipse Width="10" Height="10" Fill="{Binding ConnectionStatusBrush}" VerticalAlignment="Center"/>
-          <TextBlock Text="{Binding ConnectionStatusText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  <Grid ColumnDefinitions="220,*">
+    <!-- Left Navigation Sidebar -->
+    <Border Grid.Column="0" Classes="sidebar">
+      <DockPanel Margin="12,16">
+        <!-- Brand Header -->
+        <StackPanel DockPanel.Dock="Top" Margin="8,0,8,20" Spacing="2">
+          <TextBlock Text="Tarantula" Classes="h1"/>
+          <TextBlock Text="LAN Clipboard &amp; Files" Classes="muted"/>
         </StackPanel>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="20,0" VerticalAlignment="Center">
-          <TextBlock Text="{Binding HubUrl, StringFormat='Hub: {0}'}" Classes="muted"/>
-          <TextBlock Text="{Binding DeviceNickname, StringFormat='Device: {0}'}" Classes="muted"/>
+        <!-- Bottom Connection Card -->
+        <Border DockPanel.Dock="Bottom" Classes="card" Padding="12">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Ellipse Width="9" Height="9" Fill="{Binding ConnectionStatusBrush}" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding ConnectionStatusText}" FontWeight="SemiBold" FontSize="12"/>
+            </StackPanel>
+
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding DeviceNickname}" FontSize="12" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding HubUrl}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <Button Classes="primary"
+                    Content="{Binding ConnectButtonText}"
+                    Command="{Binding ConnectOrDisconnectCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"/>
+          </StackPanel>
+        </Border>
+
+        <!-- Navigation Items -->
+        <StackPanel Spacing="4">
+          <Button Classes="nav"
+                  Classes.active="{Binding IsFeedActive}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="0"
+                  ToolTip.Tip="Feed (Ctrl+1)">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{StaticResource IconFeed}" Width="16" Height="16"/>
+              <TextBlock Text="Feed" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="nav"
+                  Classes.active="{Binding IsFilesActive}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="1"
+                  ToolTip.Tip="Files (Ctrl+2)">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{StaticResource IconFiles}" Width="16" Height="16"/>
+              <TextBlock Text="Files" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="nav"
+                  Classes.active="{Binding IsDevicesActive}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="2"
+                  ToolTip.Tip="Devices (Ctrl+3)">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{StaticResource IconDevices}" Width="16" Height="16"/>
+              <TextBlock Text="Devices" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="nav"
+                  Classes.active="{Binding IsSettingsActive}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="3"
+                  ToolTip.Tip="Settings (Ctrl+4)">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{StaticResource IconSettings}" Width="16" Height="16"/>
+              <TextBlock Text="Settings" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
         </StackPanel>
-
-        <Button Grid.Column="2"
-                Classes="primary"
-                Content="{Binding ConnectButtonText}"
-                Command="{Binding ConnectOrDisconnectCommand}"/>
-      </Grid>
+      </DockPanel>
     </Border>
 
-    <!-- Optional Error/Status Banner -->
-    <Border DockPanel.Dock="Top"
-            IsVisible="{Binding StatusBannerMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-            Background="#33FF4444"
-            Padding="14,6">
-      <TextBlock Text="{Binding StatusBannerMessage}" Foreground="IndianRed" TextWrapping="Wrap"/>
-    </Border>
+    <!-- Main Content Area + Toast Overlay -->
+    <Grid Grid.Column="1">
+      <views:FeedView DataContext="{Binding Feed}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsFeedActive}"/>
+      <views:FilesView DataContext="{Binding Files}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsFilesActive}"/>
+      <views:DevicesView DataContext="{Binding Devices}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsDevicesActive}"/>
+      <views:SettingsView DataContext="{Binding SettingsVm}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsSettingsActive}"/>
 
-    <!-- Main Navigation Tabs -->
-    <TabControl Margin="8" SelectedIndex="{Binding SelectedTabIndex}">
-      <TabItem Header="Feed">
-        <views:FeedView DataContext="{Binding Feed}"/>
-      </TabItem>
-      <TabItem Header="Files">
-        <views:FilesView DataContext="{Binding Files}"/>
-      </TabItem>
-      <TabItem Header="Devices">
-        <views:DevicesView DataContext="{Binding Devices}"/>
-      </TabItem>
-      <TabItem Header="Settings">
-        <views:SettingsView DataContext="{Binding SettingsVm}"/>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+      <!-- Bottom-Right Toast Stack -->
+      <ItemsControl ItemsSource="{Binding Toasts}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,20,20"
+                    IsHitTestVisible="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="services:ToastItem">
+            <Border Classes="toast" Margin="0,6,0,0" MaxWidth="340">
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap"/>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+  </Grid>
 </Window>

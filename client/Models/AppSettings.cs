@@ -21,4 +21,7 @@ public class AppSettings
         "Downloads");
 
     public int MaxZoneAFiles { get; set; } = 10;
+
+    public double WindowWidth { get; set; } = 960;
+    public double WindowHeight { get; set; } = 660;
 }
