@@ -1,28 +1,31 @@
-using System.Collections.Concurrent;
 using Models;
 
 namespace Services;
 
 public class ClipboardHistoryService
 {
-    private ConcurrentQueue<ClipboardEntry> _queue;
+    private readonly Queue<ClipboardEntry> _queue = new();
+    private readonly Lock _lock = new();
 
-    public ClipboardHistoryService()
+    public ClipboardEntry AddEntry(string senderNickname, string text)
     {
-        _queue = new ConcurrentQueue<ClipboardEntry>();
-    }
-
-    public void AddEntry(string senderNickname, string text)
-    {
-        if (_queue.Count >= ServerConfig.CLIPBOARD_HISTORY_LIMIT)
+        var entry = new ClipboardEntry(senderNickname, text, DateTime.UtcNow);
+        lock (_lock)
         {
-            _queue.TryDequeue(out _);
+            while (_queue.Count >= ServerConfig.CLIPBOARD_HISTORY_LIMIT)
+            {
+                _queue.Dequeue();
+            }
+            _queue.Enqueue(entry);
         }
-        _queue.Enqueue(new ClipboardEntry(senderNickname, text, DateTime.UtcNow));
+        return entry;
     }
 
     public List<ClipboardEntry> GetAllEntries()
     {
-        return _queue.ToList();
+        lock (_lock)
+        {
+            return _queue.ToList();
+        }
     }
 }

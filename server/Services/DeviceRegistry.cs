@@ -5,11 +5,8 @@ namespace Services;
 
 public class DeviceRegistry
 {
-    private readonly ConcurrentDictionary<string, DeviceInfo> _devices;
-    public DeviceRegistry()
-    {
-        _devices = new ConcurrentDictionary<string, DeviceInfo>();
-    }
+    private readonly ConcurrentDictionary<string, DeviceInfo> _devices = new();
+
     public string RegisterOrReconnect(string? deviceId, string connectionId, string? nickname = null)
     {
         if (!string.IsNullOrWhiteSpace(deviceId) && _devices.TryGetValue(deviceId, out DeviceInfo? existing))
@@ -22,12 +19,10 @@ public class DeviceRegistry
 
             return deviceId;
         }
-        else
-        {
-            var newDeviceId = Guid.NewGuid().ToString(); 
-            _devices[newDeviceId] = new DeviceInfo(connectionId, nickname);
-            return newDeviceId;
-        }
+
+        var newDeviceId = Guid.NewGuid().ToString();
+        _devices[newDeviceId] = new DeviceInfo(connectionId, nickname);
+        return newDeviceId;
     }
 
     public bool TryGetDevice(string deviceId, out DeviceInfo? device)
@@ -35,33 +30,68 @@ public class DeviceRegistry
         return _devices.TryGetValue(deviceId, out device);
     }
 
-    public List<string> GetAllDevices()
-    {
-        List<string> devices = new List<string>();
-        foreach (var device in _devices.Values)
-        {
-            devices.Add(device.Nickname);
-        }
-        return devices;
-    }
-
-    public void UpdateNickname(string connectionId, string newNickname)
+    public bool TryGetByConnectionId(string connectionId, out string? deviceId, out DeviceInfo? device)
     {
         var match = _devices.FirstOrDefault(kvp => kvp.Value.ConnectionId == connectionId);
         if (match.Key is not null)
         {
-            match.Value.ChangeNickname(newNickname);
+            deviceId = match.Key;
+            device = match.Value;
+            return true;
+        }
+
+        deviceId = null;
+        device = null;
+        return false;
+    }
+
+    public void UpdateNickname(string deviceId, string newNickname)
+    {
+        if (_devices.TryGetValue(deviceId, out DeviceInfo? device))
+        {
+            device.ChangeNickname(newNickname);
         }
     }
 
-    public void RemoveDevice(string connectionId)
+    public void UpdateNicknameByConnectionId(string connectionId, string newNickname)
     {
-        var match = _devices.FirstOrDefault(kvp => kvp.Value.ConnectionId == connectionId);
-        if (match.Key is not null)
+        if (TryGetByConnectionId(connectionId, out _, out var device) && device is not null)
         {
-            // TODO: set connection id to null and only remove after timeout (isvalid is false)
-            match.Value.UpdateLastActive();
-            _devices.TryRemove(match);
+            device.ChangeNickname(newNickname);
         }
+    }
+
+    public void MarkDisconnected(string connectionId)
+    {
+        if (TryGetByConnectionId(connectionId, out _, out var device) && device is not null)
+        {
+            device.UpdateConnectionId(null);
+        }
+    }
+
+    public int RemoveExpiredDevices()
+    {
+        var removed = 0;
+        foreach (var kvp in _devices)
+        {
+            if (!kvp.Value.IsValid() && _devices.TryRemove(kvp.Key, out _))
+            {
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    public List<object> GetAllDevices()
+    {
+        return _devices
+            .Select(kvp => (object)new
+            {
+                DeviceId = kvp.Key,
+                kvp.Value.Nickname,
+                IsConnected = kvp.Value.ConnectionId is not null,
+                kvp.Value.LastActive
+            })
+            .ToList();
     }
 }
