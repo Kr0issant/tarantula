@@ -23,6 +23,12 @@ public partial class SettingsViewModel : ObservableObject
     private bool _minimizeToTray;
 
     [ObservableProperty]
+    private bool _keepConnectedInBackground;
+
+    [ObservableProperty]
+    private bool _showBackgroundNotification;
+
+    [ObservableProperty]
     private bool _autoSyncLocalClipboard;
 
     [ObservableProperty]
@@ -53,6 +59,8 @@ public partial class SettingsViewModel : ObservableObject
         _hubUrl = settings.HubUrl;
         _autoConnectOnStartup = settings.AutoConnectOnStartup;
         _minimizeToTray = settings.MinimizeToTray;
+        _keepConnectedInBackground = settings.KeepConnectedInBackground;
+        _showBackgroundNotification = settings.ShowBackgroundNotification;
         _autoSyncLocalClipboard = settings.AutoSyncLocalClipboard;
         _autoSyncHubClipboard = settings.AutoSyncHubClipboard;
         _localTempFolder = settings.LocalTempFolder;
@@ -86,6 +94,8 @@ public partial class SettingsViewModel : ObservableObject
         _settings.HubUrl = trimmedUrl;
         _settings.AutoConnectOnStartup = AutoConnectOnStartup;
         _settings.MinimizeToTray = MinimizeToTray;
+        _settings.KeepConnectedInBackground = KeepConnectedInBackground;
+        _settings.ShowBackgroundNotification = ShowBackgroundNotification;
         _settings.AutoSyncLocalClipboard = AutoSyncLocalClipboard;
         _settings.AutoSyncHubClipboard = AutoSyncHubClipboard;
         _settings.LocalTempFolder = LocalTempFolder.Trim();

@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:client.ViewModels"
+             xmlns:models="using:client.Models"
+             xmlns:conv="using:client.Converters"
+             x:Class="mobile.Views.FilesView"
+             x:DataType="vm:FilesViewModel">
+
+  <DockPanel Margin="12,12,12,8">
+    <!-- Filter & Search -->
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="*,*,*,Auto">
+        <Button Grid.Column="0" Classes="tab" Classes.active="{Binding IsFilterAll}"
+                Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
+        <Button Grid.Column="1" Classes="tab" Classes.active="{Binding IsFilterTemp}"
+                Content="Temporary" Command="{Binding SetFilterCommand}" CommandParameter="Temp"/>
+        <Button Grid.Column="2" Classes="tab" Classes.active="{Binding IsFilterPermanent}"
+                Content="Permanent" Command="{Binding SetFilterCommand}" CommandParameter="Permanent"/>
+        <Button Grid.Column="3" Content="Refresh" Command="{Binding RefreshCommand}" Padding="10,7"/>
+      </Grid>
+
+      <TextBox Watermark="Search by filename or sender..." Text="{Binding SearchQuery}"/>
+    </StackPanel>
+
+    <!-- Pagination Footer -->
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+      <TextBlock Grid.Column="0" Text="{Binding PageInfoText}" Classes="muted" VerticalAlignment="Center"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+        <Button Content="Prev" Command="{Binding PrevPageCommand}" IsEnabled="{Binding HasPrevPage}" Padding="12,6"/>
+        <Button Content="Next" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}" Padding="12,6"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- Empty State -->
+    <Border DockPanel.Dock="Top"
+            Classes="card"
+            IsVisible="{Binding HasNoFiles}"
+            HorizontalAlignment="Stretch"
+            Padding="24">
+      <StackPanel HorizontalAlignment="Center" Spacing="6">
+        <TextBlock Text="No files found" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Upload files from Feed to see them here." Classes="muted" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+
+    <!-- File List -->
+    <ScrollViewer IsVisible="{Binding !HasNoFiles}">
+      <ItemsControl ItemsSource="{Binding FilteredFiles}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:FileMetadata">
+            <Border Classes="card" Margin="0,0,0,8">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <PathIcon Data="{Binding FileName, Converter={x:Static conv:FileIconConverter.Instance}}"
+                              Width="15" Height="15" Foreground="{StaticResource TextMuted}"/>
+                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <Border Grid.Column="1" Classes="badge">
+                    <TextBlock Text="{Binding BadgeText}" FontSize="11"/>
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FormattedSize}" Classes="muted"/>
+                    <TextBlock Text="{Binding SenderNickname, StringFormat='From {0}'}" Classes="muted"/>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button IsVisible="{Binding CanDownload}"
+                            Command="{Binding $parent[UserControl].((vm:FilesViewModel)DataContext).DownloadFileCommand}"
+                            CommandParameter="{Binding}"
+                            Padding="12,6">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconDownload}" Width="13" Height="13"/>
+                        <TextBlock Text="Download"/>
+                      </StackPanel>
+                    </Button>
+
+                    <Button IsVisible="{Binding IsDownloading}"
+                            IsEnabled="False"
+                            Content="Downloading..."
+                            Padding="12,6"/>
+
+                    <Button IsVisible="{Binding IsDownloaded}"
+                            Command="{Binding $parent[UserControl].((vm:FilesViewModel)DataContext).OpenFileFolderCommand}"
+                            CommandParameter="{Binding}"
+                            Padding="12,6">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="13" Height="13"/>
+                        <TextBlock Text="Open"/>
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

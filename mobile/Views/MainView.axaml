@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:client.ViewModels"
+             xmlns:views="using:mobile.Views"
              xmlns:services="using:client.Services"
              x:Class="mobile.Views.MainView"
              x:DataType="vm:MainWindowViewModel"
@@ -73,21 +74,11 @@
 
     <!-- Content Area + Toast Overlay -->
     <Grid>
-      <Border Classes="card" Margin="16" VerticalAlignment="Top" IsVisible="{Binding IsFeedActive}">
-        <TextBlock Text="Feed view — coming in Mobile Phase 3" Classes="muted" HorizontalAlignment="Center"/>
-      </Border>
-      <Border Classes="card" Margin="16" VerticalAlignment="Top" IsVisible="{Binding IsFilesActive}">
-        <TextBlock Text="Files view — coming in Mobile Phase 3" Classes="muted" HorizontalAlignment="Center"/>
-      </Border>
-      <Border Classes="card" Margin="16" VerticalAlignment="Top" IsVisible="{Binding IsTransfersActive}">
-        <TextBlock Text="Transfers view — coming in Mobile Phase 3" Classes="muted" HorizontalAlignment="Center"/>
-      </Border>
-      <Border Classes="card" Margin="16" VerticalAlignment="Top" IsVisible="{Binding IsDevicesActive}">
-        <TextBlock Text="Devices view — coming in Mobile Phase 3" Classes="muted" HorizontalAlignment="Center"/>
-      </Border>
-      <Border Classes="card" Margin="16" VerticalAlignment="Top" IsVisible="{Binding IsSettingsActive}">
-        <TextBlock Text="Settings view — coming in Mobile Phase 3" Classes="muted" HorizontalAlignment="Center"/>
-      </Border>
+      <views:FeedView DataContext="{Binding Feed}" IsVisible="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).IsFeedActive}"/>
+      <views:FilesView DataContext="{Binding Files}" IsVisible="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).IsFilesActive}"/>
+      <views:TransfersView DataContext="{Binding Transfers}" IsVisible="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).IsTransfersActive}"/>
+      <views:DevicesView DataContext="{Binding Devices}" IsVisible="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).IsDevicesActive}"/>
+      <views:SettingsView DataContext="{Binding SettingsVm}" IsVisible="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).IsSettingsActive}"/>
 
       <!-- Toast Stack -->
       <ItemsControl ItemsSource="{Binding Toasts}"

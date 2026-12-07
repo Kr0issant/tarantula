@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:client.ViewModels"
+             x:Class="mobile.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+  <ScrollViewer Margin="12,12,12,8">
+    <StackPanel Spacing="12">
+      <!-- Connection -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Connection" Classes="h2"/>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Hub URL" Classes="muted"/>
+            <TextBox Text="{Binding HubUrl}" Watermark="http://100.x.x.x:5168"/>
+          </StackPanel>
+
+          <CheckBox Content="Auto-connect on startup" IsChecked="{Binding AutoConnectOnStartup}"/>
+
+          <StackPanel Spacing="2">
+            <CheckBox Content="Keep connected in background" IsChecked="{Binding KeepConnectedInBackground}"/>
+            <TextBlock Text="Runs a background service so the hub connection stays alive when minimized." Classes="muted" Margin="28,0,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <StackPanel Spacing="2" IsVisible="{Binding KeepConnectedInBackground}">
+            <CheckBox Content="Show persistent notification" IsChecked="{Binding ShowBackgroundNotification}"/>
+            <TextBlock Text="When off, uses a silent minimal-priority channel." Classes="muted" Margin="28,0,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Clipboard Sync -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Clipboard Sync" Classes="h2"/>
+
+          <StackPanel Spacing="2">
+            <CheckBox Content="Auto-send clipboard on app focus" IsChecked="{Binding AutoSyncLocalClipboard}"/>
+            <TextBlock Text="Checks your clipboard when you open Tarantula and sends new text to the hub." Classes="muted" Margin="28,0,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <CheckBox Content="Auto-copy incoming hub entries" IsChecked="{Binding AutoSyncHubClipboard}"/>
+            <TextBlock Text="Places incoming text and Quickie files onto your clipboard." Classes="muted" Margin="28,0,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Storage -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Storage" Classes="h2"/>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Downloads Folder" Classes="muted"/>
+            <TextBox Text="{Binding LocalPermanentFolder}"/>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Max Quick Files Kept" Classes="muted"/>
+            <NumericUpDown Value="{Binding MaxZoneAFiles}" Minimum="1" Maximum="100" HorizontalAlignment="Left" Width="150"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Button Classes="primary"
+              Content="Save Settings"
+              Command="{Binding SaveSettingsCommand}"
+              Click="OnSaveClicked"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Margin="0,0,0,8"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

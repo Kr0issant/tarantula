@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:client.ViewModels"
+             xmlns:models="using:client.Models"
+             xmlns:conv="using:client.Converters"
+             x:Class="mobile.Views.FeedView"
+             x:DataType="vm:FeedViewModel">
+
+  <DockPanel Margin="12,12,12,8">
+    <!-- Composer Card -->
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,12">
+      <StackPanel Spacing="10">
+        <TextBox Watermark="Type text to sync..."
+                 Text="{Binding TextInput}"
+                 AcceptsReturn="True"
+                 TextWrapping="Wrap"
+                 MaxHeight="100"/>
+
+        <Grid ColumnDefinitions="*,*,*">
+          <Button Grid.Column="0"
+                  Classes="primary"
+                  Content="Send"
+                  Command="{Binding SendTextCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Margin="0,0,4,0"/>
+          <Button Grid.Column="1"
+                  Content="Paste &amp; Send"
+                  Click="OnPasteAndSendClick"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Margin="2,0"/>
+          <Button Grid.Column="2"
+                  Content="Pick File"
+                  Click="OnPickFileClick"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Margin="4,0,0,0"/>
+        </Grid>
+
+        <!-- Staged Files -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasStagedFiles}">
+          <ItemsControl ItemsSource="{Binding StagedFiles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:PendingUploadFile">
+                <Border Background="#111418"
+                        BorderBrush="{StaticResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,8"
+                        Margin="0,0,0,4">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <PathIcon Data="{Binding FileName, Converter={x:Static conv:FileIconConverter.Instance}}"
+                                  Width="15" Height="15" Foreground="{StaticResource TextMuted}"/>
+                        <TextBlock Text="{Binding FileName}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding FormattedSize}" Classes="muted" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <Button Grid.Column="1"
+                              Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).RemoveStagedFileCommand}"
+                              CommandParameter="{Binding}"
+                              Padding="8,5">
+                        <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12"/>
+                      </Button>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                      <CheckBox Content="Quickie" IsChecked="{Binding IsQuickie}" IsEnabled="{Binding CanBeQuickie}"/>
+                      <CheckBox Content="Permanent" IsChecked="{Binding KeepPermanently}"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Button Classes="primary"
+                  Content="{Binding UploadButtonText}"
+                  IsEnabled="{Binding !IsUploading}"
+                  Command="{Binding UploadStagedFilesCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Empty State -->
+    <Border DockPanel.Dock="Top"
+            Classes="card"
+            IsVisible="{Binding HasNoHistory}"
+            HorizontalAlignment="Stretch"
+            Padding="24">
+      <StackPanel HorizontalAlignment="Center" Spacing="6">
+        <TextBlock Text="No recent items" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Send text or pick a file above to sync." Classes="muted" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+
+    <!-- History List -->
+    <ScrollViewer IsVisible="{Binding !HasNoHistory}">
+      <ItemsControl ItemsSource="{Binding HistoryItems}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:ClipboardItem">
+            <Border Classes="card" Margin="0,0,0,8">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SenderNickname}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding FormattedTimestamp}" Classes="muted" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <Border Grid.Column="1" Classes="badge" IsVisible="{Binding IsFile}">
+                    <TextBlock Text="{Binding FileStatus}" FontSize="11"/>
+                  </Border>
+                </Grid>
+
+                <StackPanel Spacing="4" IsVisible="{Binding IsText}">
+                  <TextBlock Text="{Binding TextContent}"
+                             TextWrapping="Wrap"
+                             TextTrimming="CharacterEllipsis"
+                             MaxLines="{Binding MaxTextLines}"/>
+                  <Button Content="{Binding ExpandButtonText}"
+                          IsVisible="{Binding IsLongText}"
+                          Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).ToggleExpandCommand}"
+                          CommandParameter="{Binding}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          Padding="0,2"
+                          Foreground="{StaticResource TextMuted}"
+                          HorizontalAlignment="Left"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsFile}">
+                  <PathIcon Data="{Binding FileName, Converter={x:Static conv:FileIconConverter.Instance}}"
+                            Width="15" Height="15" Foreground="{StaticResource TextMuted}"/>
+                  <TextBlock Text="{Binding FileName}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding FormattedSize}" Classes="muted" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                  <Button IsVisible="{Binding IsText}"
+                          Click="OnCopyTextClick"
+                          Tag="{Binding TextContent}"
+                          Padding="12,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource IconCopy}" Width="13" Height="13"/>
+                      <TextBlock Text="Copy"/>
+                    </StackPanel>
+                  </Button>
+
+                  <Button IsVisible="{Binding IsFile}"
+                          Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).OpenItemFolderCommand}"
+                          CommandParameter="{Binding}"
+                          Padding="12,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource IconFolder}" Width="13" Height="13"/>
+                      <TextBlock Text="Open"/>
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
