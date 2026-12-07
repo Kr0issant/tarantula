@@ -8,12 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Limits.MaxRequestBodySize = ServerConfig.MAX_UPLOAD_BYTES;
+    options.Limits.MaxRequestBodySize = null;
 });
 
 builder.Services.Configure<FormOptions>(options =>
 {
-    options.MultipartBodyLengthLimit = ServerConfig.MAX_UPLOAD_BYTES;
+    options.MultipartBodyLengthLimit = long.MaxValue;
 });
 
 builder.Services.AddSignalR();

@@ -12,6 +12,7 @@ public partial class FeedViewModel : ObservableObject
 {
     private readonly SignalRService _signalRService;
     private readonly FileTransferService _fileTransferService;
+    private readonly TransfersViewModel _transfersViewModel;
     private readonly ToastService _toastService;
     private readonly AppSettings _settings;
 
@@ -34,11 +35,13 @@ public partial class FeedViewModel : ObservableObject
     public FeedViewModel(
         SignalRService signalRService,
         FileTransferService fileTransferService,
+        TransfersViewModel transfersViewModel,
         ToastService toastService,
         AppSettings settings)
     {
         _signalRService = signalRService;
         _fileTransferService = fileTransferService;
+        _transfersViewModel = transfersViewModel;
         _toastService = toastService;
         _settings = settings;
 
@@ -174,6 +177,21 @@ public partial class FeedViewModel : ObservableObject
         {
             foreach (var file in StagedFiles.ToList())
             {
+                TransferItem? transfer = null;
+                IProgress<TransferProgress>? progress = null;
+                var ct = CancellationToken.None;
+
+                if (!file.IsQuickie)
+                {
+                    transfer = _transfersViewModel.CreateTransfer(
+                        file.FileName,
+                        TransferDirection.Upload,
+                        file.SizeBytes,
+                        file.LocalPath);
+                    progress = _transfersViewModel.CreateProgressReporter(transfer);
+                    ct = transfer.CancellationSource.Token;
+                }
+
                 try
                 {
                     await _fileTransferService.UploadFileAsync(
@@ -181,13 +199,25 @@ public partial class FeedViewModel : ObservableObject
                         file.LocalPath,
                         file.KeepPermanently,
                         file.IsQuickie,
-                        _settings.DeviceNickname);
+                        _settings.DeviceNickname,
+                        progress,
+                        ct);
+
+                    if (transfer is not null)
+                        _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Completed);
 
                     StagedFiles.Remove(file);
                     uploadedCount++;
                 }
+                catch (OperationCanceledException)
+                {
+                    if (transfer is not null)
+                        _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Cancelled);
+                }
                 catch (Exception ex)
                 {
+                    if (transfer is not null)
+                        _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Failed);
                     _toastService.Show($"Upload failed for '{file.FileName}': {ex.Message}", ToastKind.Error);
                 }
             }

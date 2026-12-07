@@ -67,10 +67,21 @@
           </Button>
 
           <Button Classes="nav"
-                  Classes.active="{Binding IsDevicesActive}"
+                  Classes.active="{Binding IsTransfersActive}"
                   Command="{Binding SelectTabCommand}"
                   CommandParameter="2"
-                  ToolTip.Tip="Devices (Ctrl+3)">
+                  ToolTip.Tip="Transfers (Ctrl+3)">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{StaticResource IconTransfers}" Width="16" Height="16"/>
+              <TextBlock Text="Transfers" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="nav"
+                  Classes.active="{Binding IsDevicesActive}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="3"
+                  ToolTip.Tip="Devices (Ctrl+4)">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <PathIcon Data="{StaticResource IconDevices}" Width="16" Height="16"/>
               <TextBlock Text="Devices" VerticalAlignment="Center"/>
@@ -80,8 +91,8 @@
           <Button Classes="nav"
                   Classes.active="{Binding IsSettingsActive}"
                   Command="{Binding SelectTabCommand}"
-                  CommandParameter="3"
-                  ToolTip.Tip="Settings (Ctrl+4)">
+                  CommandParameter="4"
+                  ToolTip.Tip="Settings (Ctrl+5)">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <PathIcon Data="{StaticResource IconSettings}" Width="16" Height="16"/>
               <TextBlock Text="Settings" VerticalAlignment="Center"/>
@@ -95,6 +106,7 @@
     <Grid Grid.Column="1">
       <views:FeedView DataContext="{Binding Feed}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsFeedActive}"/>
       <views:FilesView DataContext="{Binding Files}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsFilesActive}"/>
+      <views:TransfersView DataContext="{Binding Transfers}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsTransfersActive}"/>
       <views:DevicesView DataContext="{Binding Devices}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsDevicesActive}"/>
       <views:SettingsView DataContext="{Binding SettingsVm}" IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsSettingsActive}"/>
 

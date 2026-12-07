@@ -21,6 +21,7 @@ public partial class FilesViewModel : ObservableObject
 
     private readonly SignalRService _signalRService;
     private readonly FileTransferService _fileTransferService;
+    private readonly TransfersViewModel _transfersViewModel;
     private readonly ToastService _toastService;
     private readonly AppSettings _settings;
 
@@ -59,11 +60,13 @@ public partial class FilesViewModel : ObservableObject
     public FilesViewModel(
         SignalRService signalRService,
         FileTransferService fileTransferService,
+        TransfersViewModel transfersViewModel,
         ToastService toastService,
         AppSettings settings)
     {
         _signalRService = signalRService;
         _fileTransferService = fileTransferService;
+        _transfersViewModel = transfersViewModel;
         _toastService = toastService;
         _settings = settings;
 
@@ -130,6 +133,12 @@ public partial class FilesViewModel : ObservableObject
         if (file.IsDownloading)
             return;
 
+        var transfer = _transfersViewModel.CreateTransfer(
+            file.FileName,
+            TransferDirection.Download,
+            file.SizeBytes);
+        var progress = _transfersViewModel.CreateProgressReporter(transfer);
+
         try
         {
             file.IsDownloading = true;
@@ -137,14 +146,22 @@ public partial class FilesViewModel : ObservableObject
                 _settings.HubUrl,
                 file.Id,
                 file.FileName,
-                _settings.LocalPermanentFolder);
+                _settings.LocalPermanentFolder,
+                progress,
+                transfer.CancellationSource.Token);
 
             file.LocalPath = savedPath;
             file.IsDownloaded = true;
+            _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Completed, savedPath);
             _toastService.Show($"Saved '{file.FileName}'", ToastKind.Success, 2500);
+        }
+        catch (OperationCanceledException)
+        {
+            _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Cancelled);
         }
         catch (Exception ex)
         {
+            _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Failed);
             _toastService.Show($"Download failed: {ex.Message}", ToastKind.Error);
         }
         finally

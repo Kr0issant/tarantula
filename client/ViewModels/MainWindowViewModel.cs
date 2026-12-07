@@ -36,14 +36,16 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFeedActive))]
     [NotifyPropertyChangedFor(nameof(IsFilesActive))]
+    [NotifyPropertyChangedFor(nameof(IsTransfersActive))]
     [NotifyPropertyChangedFor(nameof(IsDevicesActive))]
     [NotifyPropertyChangedFor(nameof(IsSettingsActive))]
     private int _selectedTabIndex;
 
     public bool IsFeedActive => SelectedTabIndex == 0;
     public bool IsFilesActive => SelectedTabIndex == 1;
-    public bool IsDevicesActive => SelectedTabIndex == 2;
-    public bool IsSettingsActive => SelectedTabIndex == 3;
+    public bool IsTransfersActive => SelectedTabIndex == 2;
+    public bool IsDevicesActive => SelectedTabIndex == 3;
+    public bool IsSettingsActive => SelectedTabIndex == 4;
 
     public ObservableCollection<ToastItem> Toasts => Toast.Toasts;
 
@@ -51,6 +53,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     public FeedViewModel Feed { get; }
     public FilesViewModel Files { get; }
+    public TransfersViewModel Transfers { get; }
     public DevicesViewModel Devices { get; }
     public SettingsViewModel SettingsVm { get; }
 
@@ -67,8 +70,9 @@ public partial class MainWindowViewModel : ObservableObject
         _hubUrl = _settings.HubUrl;
         _deviceNickname = _settings.DeviceNickname;
 
-        Feed = new FeedViewModel(signalRService, fileTransferService, toastService, _settings);
-        Files = new FilesViewModel(signalRService, fileTransferService, toastService, _settings);
+        Transfers = new TransfersViewModel();
+        Feed = new FeedViewModel(signalRService, fileTransferService, Transfers, toastService, _settings);
+        Files = new FilesViewModel(signalRService, fileTransferService, Transfers, toastService, _settings);
         Devices = new DevicesViewModel(this, signalRService, _settings);
         SettingsVm = new SettingsViewModel(settingsService, _settings, this);
 

@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:client.ViewModels"
+             xmlns:models="using:client.Models"
+             xmlns:conv="using:client.Converters"
+             x:Class="client.Views.TransfersView"
+             x:DataType="vm:TransfersViewModel">
+
+  <DockPanel Margin="20,16">
+    <!-- Page Header -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+      <StackPanel Grid.Column="0" Spacing="2">
+        <TextBlock Text="Transfers" Classes="h1"/>
+        <TextBlock Text="Upload and download progress, speed, and ETA (excluding quickies)" Classes="muted"/>
+      </StackPanel>
+      <Button Grid.Column="1"
+              Content="Clear Completed"
+              Command="{Binding ClearCompletedCommand}"
+              IsEnabled="{Binding HasCompletedTransfers}"
+              VerticalAlignment="Center"/>
+    </Grid>
+
+    <!-- Empty State -->
+    <Border DockPanel.Dock="Top"
+            Classes="card"
+            IsVisible="{Binding HasNoTransfers}"
+            HorizontalAlignment="Stretch"
+            Padding="28">
+      <StackPanel HorizontalAlignment="Center" Spacing="6">
+        <TextBlock Text="No transfers yet" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Non-quickie uploads and manual downloads will appear here." Classes="muted" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Transfers List -->
+    <ScrollViewer IsVisible="{Binding !HasNoTransfers}">
+      <ItemsControl ItemsSource="{Binding Transfers}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:TransferItem">
+            <Border Classes="card" Margin="0,0,0,8">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{Binding FileName, Converter={x:Static conv:FileIconConverter.Instance}}"
+                                Width="15" Height="15"
+                                Foreground="{StaticResource TextMuted}"/>
+                      <TextBlock Text="{Binding FileName}" FontWeight="SemiBold"/>
+                      <Border Classes="badge">
+                        <TextBlock Text="{Binding StatusLabel}" FontSize="11"/>
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                      <TextBlock Text="{Binding FormattedProgress}" Classes="muted"/>
+                      <TextBlock Text="{Binding SpeedText}" Classes="muted"/>
+                      <TextBlock Text="{Binding EtaText, StringFormat='ETA: {0}'}" Classes="muted" IsVisible="{Binding IsInProgress}"/>
+                    </StackPanel>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button IsVisible="{Binding IsInProgress}"
+                            Command="{Binding $parent[UserControl].((vm:TransfersViewModel)DataContext).CancelTransferCommand}"
+                            CommandParameter="{Binding}"
+                            Content="Cancel"
+                            Padding="10,5"/>
+                    <Button IsVisible="{Binding IsCompleted}"
+                            Command="{Binding $parent[UserControl].((vm:TransfersViewModel)DataContext).OpenFolderCommand}"
+                            CommandParameter="{Binding}"
+                            Padding="10,5">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="13" Height="13"/>
+                        <TextBlock Text="Open Folder"/>
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+
+                <ProgressBar Value="{Binding ProgressPercent}"
+                             Minimum="0"
+                             Maximum="100"
+                             Height="5"
+                             CornerRadius="3"
+                             Foreground="{StaticResource AccentPrimary}"/>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
