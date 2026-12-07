@@ -1,5 +1,8 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
+using Android.OS;
+using Android.Provider;
 using Avalonia.Android;
 using Avalonia.Controls.ApplicationLifetimes;
 using mobile.Views;
@@ -10,9 +13,43 @@ namespace mobile;
     Label = "Tarantula",
     Theme = "@style/MyTheme.NoActionBar",
     MainLauncher = true,
+    LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+[IntentFilter(
+    [Intent.ActionSend],
+    Categories = [Intent.CategoryDefault],
+    DataMimeType = "text/plain")]
+[IntentFilter(
+    [Intent.ActionSend],
+    Categories = [Intent.CategoryDefault],
+    DataMimeType = "*/*")]
+[IntentFilter(
+    [Intent.ActionSendMultiple],
+    Categories = [Intent.CategoryDefault],
+    DataMimeType = "*/*")]
 public class MainActivity : AvaloniaMainActivity
 {
+    private Intent? _pendingShareIntent;
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        if (IsShareIntent(Intent))
+        {
+            _pendingShareIntent = Intent;
+        }
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (IsShareIntent(intent))
+        {
+            _pendingShareIntent = intent;
+            TryProcessPendingShare();
+        }
+    }
+
     protected override void OnResume()
     {
         base.OnResume();
@@ -26,6 +63,8 @@ public class MainActivity : AvaloniaMainActivity
                 _ = vm.ConnectOrDisconnectAsync();
             }
         }
+
+        TryProcessPendingShare();
     }
 
     public override void OnWindowFocusChanged(bool hasFocus)
@@ -37,5 +76,145 @@ public class MainActivity : AvaloniaMainActivity
         {
             _ = mainView.SyncClipboardOnFocusAsync();
         }
+    }
+
+    private static bool IsShareIntent(Intent? intent) =>
+        intent?.Action is Intent.ActionSend or Intent.ActionSendMultiple;
+
+    private void TryProcessPendingShare()
+    {
+        if (_pendingShareIntent is null || Avalonia.Application.Current is not App { MainVm: { } vm })
+            return;
+
+        var intent = _pendingShareIntent;
+        _pendingShareIntent = null;
+
+        if (intent.Action == Intent.ActionSend)
+        {
+            var sharedText = intent.GetStringExtra(Intent.ExtraText);
+            if (!string.IsNullOrWhiteSpace(sharedText))
+            {
+                vm.Feed.TextInput = sharedText;
+                vm.SelectedTabIndex = 0;
+                return;
+            }
+
+            var uri = GetParcelableUri(intent, Intent.ExtraStream);
+            if (uri is not null)
+            {
+                var path = CopyContentUriToCache(uri);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    vm.Feed.AddStagedFile(path);
+                    vm.SelectedTabIndex = 0;
+                }
+            }
+        }
+        else if (intent.Action == Intent.ActionSendMultiple)
+        {
+            var uris = GetParcelableUriList(intent, Intent.ExtraStream);
+            var added = false;
+            foreach (var uri in uris)
+            {
+                var path = CopyContentUriToCache(uri);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    vm.Feed.AddStagedFile(path);
+                    added = true;
+                }
+            }
+
+            if (added)
+            {
+                vm.SelectedTabIndex = 0;
+            }
+        }
+    }
+
+    private static Android.Net.Uri? GetParcelableUri(Intent intent, string key)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            return intent.GetParcelableExtra(key, Java.Lang.Class.FromType(typeof(Android.Net.Uri))) as Android.Net.Uri;
+        }
+#pragma warning disable CA1422
+        return intent.GetParcelableExtra(key) as Android.Net.Uri;
+#pragma warning restore CA1422
+    }
+
+    private static List<Android.Net.Uri> GetParcelableUriList(Intent intent, string key)
+    {
+        var result = new List<Android.Net.Uri>();
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            var list = intent.GetParcelableArrayListExtra(key, Java.Lang.Class.FromType(typeof(Android.Net.Uri)));
+            if (list is not null)
+            {
+                for (var i = 0; i < list.Size(); i++)
+                {
+                    if (list.Get(i) is Android.Net.Uri u)
+                        result.Add(u);
+                }
+            }
+        }
+        else
+        {
+#pragma warning disable CA1422
+            var list = intent.GetParcelableArrayListExtra(key);
+            if (list is not null)
+            {
+                for (var i = 0; i < list.Size(); i++)
+                {
+                    if (list.Get(i) is Android.Net.Uri u)
+                        result.Add(u);
+                }
+            }
+#pragma warning restore CA1422
+        }
+
+        return result;
+    }
+
+    private string? CopyContentUriToCache(Android.Net.Uri uri)
+    {
+        try
+        {
+            var fileName = ResolveDisplayName(uri) ?? $"shared_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+            var cacheDir = Path.Combine(Path.GetTempPath(), "tarantula_shared");
+            Directory.CreateDirectory(cacheDir);
+            var destPath = Path.Combine(cacheDir, fileName);
+
+            using var src = ContentResolver?.OpenInputStream(uri);
+            if (src is null)
+                return null;
+
+            using var dst = File.Create(destPath);
+            src.CopyTo(dst);
+            return destPath;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private string? ResolveDisplayName(Android.Net.Uri uri)
+    {
+        try
+        {
+            using var cursor = ContentResolver?.Query(uri, [IOpenableColumns.DisplayName], null, null, null);
+            if (cursor is not null && cursor.MoveToFirst())
+            {
+                var idx = cursor.GetColumnIndex(IOpenableColumns.DisplayName);
+                if (idx >= 0)
+                    return cursor.GetString(idx);
+            }
+        }
+        catch
+        {
+            // Fall back to generated name.
+        }
+
+        return null;
     }
 }
