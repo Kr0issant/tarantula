@@ -158,7 +158,12 @@ public class SignalRService : IAsyncDisposable
 
     private static string BuildHubUrl(string hubUrl, string? deviceId, string? deviceNickname)
     {
-        var separator = hubUrl.Contains('?') ? "&" : "?";
+        var baseUrl = hubUrl.TrimEnd('/');
+        if (!baseUrl.EndsWith("/tarantula", StringComparison.OrdinalIgnoreCase))
+        {
+            baseUrl += "/tarantula";
+        }
+
         var queryParts = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(deviceId))
@@ -168,8 +173,8 @@ public class SignalRService : IAsyncDisposable
             queryParts.Add($"deviceNickname={Uri.EscapeDataString(deviceNickname)}");
 
         return queryParts.Count > 0
-            ? $"{hubUrl}{separator}{string.Join("&", queryParts)}"
-            : hubUrl;
+            ? $"{baseUrl}?{string.Join("&", queryParts)}"
+            : baseUrl;
     }
 
     private void SetStatus(ConnectionStatus status)

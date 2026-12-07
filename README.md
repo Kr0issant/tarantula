@@ -1,12 +1,32 @@
 # Tarantula
 
-A self-hosted clipboard and file-sharing tool for your devices over LAN or Tailscale.
+A self-hosted clipboard and file-sharing tool for your devices over LAN or Tailscale. One machine runs the hub server, and your other devices connect to it to share text snippets, quick files, and larger temporary or permanent files without relying on third-party cloud storage.
+
+---
+
+## How to Use
+
+### Text & Quickies (Feed Tab)
+- Send text snippets to all connected devices (`Shift+Enter` for a new line).
+- Drag and drop files onto the **Feed** or **Files** tab (or use **Pick File**) to stage them for upload.
+- Per-file storage options before uploading:
+  - **Quickie** (default for files ≤ 10 MB): Auto-downloaded by connected clients to their local temp folder.
+  - **Temporary** (neither checked): Listed in **Files** for on-demand download; subject to server LRU cleanup.
+  - **Keep Permanently**: Excluded from automatic server cleanup.
+
+### Files Tab
+- Filter between **All**, **Temporary**, and **Permanent** files.
+- Click **Download** to save any file to your `Local Permanent Folder` (defaults to `Downloads`).
+
+### Automatic Clipboard Sync (Settings Tab)
+- **Auto-send local clipboard copies to hub**: Syncs new text you copy on this device to the hub.
+- **Auto-copy incoming hub entries to local clipboard**: Places incoming text and Quickie files onto your clipboard so `Ctrl+V` pastes them directly.
 
 ---
 
 ## Prerequisites
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ---
 
@@ -14,51 +34,27 @@ A self-hosted clipboard and file-sharing tool for your devices over LAN or Tails
 
 ### 1. Start the Server
 
-Run this on the machine that will act as your hub:
+Run this on the machine acting as your hub (listens on port `5168` by default):
 
 ```bash
 cd server
 dotnet run
 ```
 
-By default, the server listens on port `5168`. Make sure the machine's IP (e.g., your Tailscale IP or LAN IP) is reachable from your other devices.
-
 ### 2. Start the Client
 
-Run this on each desktop device you want to connect:
+Run this on each desktop device:
 
 ```bash
 cd client
 dotnet run
 ```
 
-### 3. Connect to the Hub
+### 3. Connect
 
-1. Open the **Devices** (or **Settings**) tab.
-2. Enter your hub's URL (for example: `http://100.x.x.x:5168/test`).
-3. Set a **Nickname** for this device and click **Save**.
-4. Click **Connect** in the top bar (or in **Devices**).
-
----
-
-## How to Use
-
-### Sharing Text (Feed Tab)
-- Type or paste text into the input box and press **Enter** (or click **Send Text**). Use **Shift+Enter** for a new line.
-- Click **Copy** on any entry in the history list to copy it to your clipboard.
-
-### Sharing Files (Feed & Files Tabs)
-- **Stage files**: Drag and drop files onto the **Feed** or **Files** tab, or click **Pick File**.
-- **Choose how each file is stored**:
-  - **Quickie** (checked by default for files ≤ 10 MB): Automatically downloaded by connected clients to their temp folder.
-  - **Temporary** (uncheck both): Uploaded to the server's temp storage and listed in the **Files** tab for manual download. Subject to automatic server cleanup.
-  - **Keep Permanently**: Stored in the server's permanent folder (`Downloads/tarantula`) and ignored by automatic cleanup.
-- Click **Upload Staged Files** to send them.
-- On the **Files** tab, filter by **All / Temporary / Permanent** and click **Download** to save a file to your configured `Local Permanent Folder` (defaults to your `Downloads` folder).
-
-### Automatic Clipboard Sync (Settings Tab)
-- **Auto-send local clipboard copies to hub**: Automatically sends new text you copy on this device to the hub.
-- **Auto-copy incoming hub entries to local clipboard**: Automatically places incoming text and Quickie files onto your device's clipboard so you can paste them with `Ctrl+V`.
+1. In **Devices** or **Settings**, enter the hub's base URL (e.g., `http://127.0.0.1:5168` or `http://100.x.x.x:5168`).
+2. Set a **Nickname** in **Devices** and click **Save**.
+3. Click **Connect**.
 
 ---
 

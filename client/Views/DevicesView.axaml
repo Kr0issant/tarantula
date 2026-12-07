@@ -21,7 +21,7 @@
 
         <Grid ColumnDefinitions="120,*,Auto">
           <TextBlock Grid.Column="0" Text="Hub URL:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1" Text="{Binding HubUrlInput}" Watermark="http://100.x.x.x:5168/test"/>
+          <TextBox Grid.Column="1" Text="{Binding HubUrlInput}" Watermark="http://100.x.x.x:5168"/>
           <Button Grid.Column="2" Content="Connect" Command="{Binding ConnectToHubCommand}" Margin="8,0,0,0" Padding="14,6"/>
         </Grid>
       </StackPanel>

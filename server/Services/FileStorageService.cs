@@ -15,10 +15,7 @@ public class FileStorageService
     public FileStorageService()
     {
         _tempDir = Path.Combine(Path.GetTempPath(), "tarantula");
-        _permanentDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads",
-            "tarantula");
+        _permanentDir = ServerConfig.PERMANENT_STORAGE_PATH;
         _permanentIndexPath = Path.Combine(_permanentDir, "permanent-index.json");
 
         Directory.CreateDirectory(_tempDir);
