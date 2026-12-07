@@ -50,6 +50,7 @@ public static class FileEndpoints
         [FromForm] bool isPermanent,
         [FromForm] bool isQuickie,
         [FromForm] string? senderNickname,
+        [FromForm] string? connectionId,
         FileStorageService storage,
         IHubContext<TarantulaHub> hub,
         CancellationToken ct)
@@ -59,14 +60,25 @@ public static class FileEndpoints
             return Results.BadRequest("File is required.");
         }
 
-        var metadata = await storage.SaveFileAsync(
-            file,
-            isPermanent,
-            isQuickie,
-            senderNickname ?? "Guest",
-            ct);
+        try
+        {
+            var metadata = await storage.SaveFileAsync(
+                file,
+                isPermanent,
+                isQuickie,
+                senderNickname ?? "Guest",
+                ct);
 
-        await hub.Clients.All.SendAsync("ReceiveFileMetadata", metadata, ct);
-        return Results.Ok(metadata);
+            var targets = string.IsNullOrWhiteSpace(connectionId)
+                ? hub.Clients.All
+                : hub.Clients.AllExcept(connectionId);
+
+            await targets.SendAsync("ReceiveFileMetadata", metadata, ct);
+            return Results.Ok(metadata);
+        }
+        catch (IOException ex)
+        {
+            return Results.Conflict(new { Error = ex.Message });
+        }
     }
 }

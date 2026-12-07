@@ -25,6 +25,7 @@ builder.Services.AddHostedService<CleanupService>();
 var app = builder.Build();
 
 app.MapGet("/", () => "Tarantula Server Running");
+app.MapGet("/tarantula/devices", (DeviceRegistry registry) => Results.Ok(registry.GetAllDevices()));
 app.MapHub<TarantulaHub>("/tarantula");
 app.MapFileEndpoints();
 

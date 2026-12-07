@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Models;
 
 namespace Services;
@@ -8,6 +9,8 @@ public class FileStorageService
     private readonly ConcurrentDictionary<string, FileMetadata> _files = new();
     private readonly string _tempDir;
     private readonly string _permanentDir;
+    private readonly string _permanentIndexPath;
+    private readonly Lock _indexLock = new();
 
     public FileStorageService()
     {
@@ -16,9 +19,11 @@ public class FileStorageService
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             "Downloads",
             "tarantula");
+        _permanentIndexPath = Path.Combine(_permanentDir, "permanent-index.json");
 
         Directory.CreateDirectory(_tempDir);
         Directory.CreateDirectory(_permanentDir);
+        LoadPermanentIndex();
     }
 
     public async Task<FileMetadata> SaveFileAsync(
@@ -34,12 +39,14 @@ public class FileStorageService
             safeFileName = $"file_{Guid.NewGuid():N}";
         }
 
-        // Replace existing entry with the same filename if one exists
         var existing = _files.Values.FirstOrDefault(f =>
             string.Equals(f.FileName, safeFileName, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
-            DeleteFile(existing.Id);
+            if (!DeleteFile(existing.Id))
+            {
+                throw new IOException($"File '{safeFileName}' is currently in use and cannot be replaced.");
+            }
         }
 
         var id = Guid.NewGuid().ToString();
@@ -61,6 +68,11 @@ public class FileStorageService
             storagePath);
 
         _files[id] = metadata;
+        if (isPermanent)
+        {
+            SavePermanentIndex();
+        }
+
         return metadata;
     }
 
@@ -120,13 +132,88 @@ public class FileStorageService
 
     private bool DeleteFile(string id)
     {
-        if (!_files.TryRemove(id, out var metadata))
+        if (!_files.TryGetValue(id, out var metadata))
             return false;
 
-        if (File.Exists(metadata.StoragePath))
+        try
         {
-            File.Delete(metadata.StoragePath);
+            if (File.Exists(metadata.StoragePath))
+            {
+                File.Delete(metadata.StoragePath);
+            }
         }
+        catch (IOException)
+        {
+            return false;
+        }
+
+        _files.TryRemove(id, out _);
+        if (metadata.IsPermanent)
+        {
+            SavePermanentIndex();
+        }
+
         return true;
     }
+
+    private void LoadPermanentIndex()
+    {
+        if (!File.Exists(_permanentIndexPath))
+            return;
+
+        try
+        {
+            var json = File.ReadAllText(_permanentIndexPath);
+            var entries = JsonSerializer.Deserialize<List<PermanentIndexEntry>>(json);
+            if (entries is null)
+                return;
+
+            foreach (var entry in entries)
+            {
+                if (!File.Exists(entry.StoragePath))
+                    continue;
+
+                var metadata = new FileMetadata(
+                    entry.Id,
+                    entry.FileName,
+                    entry.SizeBytes,
+                    entry.SenderNickname,
+                    isPermanent: true,
+                    isQuickie: false,
+                    entry.StoragePath);
+
+                _files[entry.Id] = metadata;
+            }
+        }
+        catch
+        {
+            // Ignore corrupt index on startup
+        }
+    }
+
+    private void SavePermanentIndex()
+    {
+        lock (_indexLock)
+        {
+            var entries = _files.Values
+                .Where(f => f.IsPermanent)
+                .Select(f => new PermanentIndexEntry(
+                    f.Id,
+                    f.FileName,
+                    f.SizeBytes,
+                    f.SenderNickname,
+                    f.StoragePath))
+                .ToList();
+
+            var json = JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(_permanentIndexPath, json);
+        }
+    }
+
+    private sealed record PermanentIndexEntry(
+        string Id,
+        string FileName,
+        long SizeBytes,
+        string SenderNickname,
+        string StoragePath);
 }
