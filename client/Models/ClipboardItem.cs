@@ -39,12 +39,5 @@ public partial class ClipboardItem : ObservableObject
     public string ExpandButtonText => IsExpanded ? "Show less" : "Show more";
 
     public string FormattedTimestamp => Timestamp.LocalDateTime.ToString("HH:mm:ss");
-    public string FormattedSize => FormatBytes(FileSizeBytes);
-
-    private static string FormatBytes(long bytes)
-    {
-        if (bytes < 1024) return $"{bytes} B";
-        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
-        return $"{bytes / (1024.0 * 1024.0):F1} MB";
-    }
+    public string FormattedSize => TransferItem.FormatBytes(FileSizeBytes);
 }

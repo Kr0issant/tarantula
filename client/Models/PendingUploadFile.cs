@@ -37,13 +37,5 @@ public partial class PendingUploadFile : ObservableObject
         }
     }
 
-    public string FormattedSize
-    {
-        get
-        {
-            if (SizeBytes < 1024) return $"{SizeBytes} B";
-            if (SizeBytes < 1024 * 1024) return $"{SizeBytes / 1024.0:F1} KB";
-            return $"{SizeBytes / (1024.0 * 1024.0):F1} MB";
-        }
-    }
+    public string FormattedSize => TransferItem.FormatBytes(SizeBytes);
 }
