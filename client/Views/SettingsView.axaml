@@ -4,53 +4,84 @@
              x:Class="client.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
 
-  <ScrollViewer Margin="12">
-    <StackPanel Spacing="16" MaxWidth="620" HorizontalAlignment="Left">
-      <!-- Connection -->
-      <StackPanel Spacing="8">
-        <TextBlock Text="Connection" FontWeight="SemiBold" FontSize="15"/>
-        <Grid ColumnDefinitions="170,*">
-          <TextBlock Grid.Column="0" Text="Saved Hub URL:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1" Text="{Binding HubUrl}"/>
-        </Grid>
-        <CheckBox Content="Auto-connect on startup" IsChecked="{Binding AutoConnectOnStartup}"/>
-      </StackPanel>
-
-      <!-- Clipboard -->
-      <StackPanel Spacing="8">
-        <TextBlock Text="Clipboard" FontWeight="SemiBold" FontSize="15"/>
-        <CheckBox Content="Auto-send local clipboard copies to hub"
-                  IsChecked="{Binding AutoSyncLocalClipboard}"/>
-        <CheckBox Content="Auto-copy incoming hub entries to local clipboard"
-                  IsChecked="{Binding AutoSyncHubClipboard}"/>
-      </StackPanel>
-
-      <!-- Storage -->
-      <StackPanel Spacing="8">
-        <TextBlock Text="Storage" FontWeight="SemiBold" FontSize="15"/>
-        <Grid ColumnDefinitions="170,*,Auto">
-          <TextBlock Grid.Column="0" Text="Local Temp Folder:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1" Text="{Binding LocalTempFolder}"/>
-          <Button Grid.Column="2" Content="Browse..." Click="OnBrowseTempFolderClick" Margin="8,0,0,0"/>
-        </Grid>
-        <Grid ColumnDefinitions="170,*,Auto">
-          <TextBlock Grid.Column="0" Text="Local Permanent Folder:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1" Text="{Binding LocalPermanentFolder}"/>
-          <Button Grid.Column="2" Content="Browse..." Click="OnBrowsePermanentFolderClick" Margin="8,0,0,0"/>
-        </Grid>
-        <Grid ColumnDefinitions="170,*">
-          <TextBlock Grid.Column="0" Text="Max Quick Files Kept:" VerticalAlignment="Center"/>
-          <NumericUpDown Grid.Column="1" Value="{Binding MaxZoneAFiles}" Minimum="1" Maximum="100"/>
-        </Grid>
-      </StackPanel>
-
-      <StackPanel Orientation="Horizontal" Spacing="12">
-        <Button Classes="primary" Content="Save Settings" Command="{Binding SaveSettingsCommand}"/>
-        <TextBlock Text="{Binding SavedMessage}"
-                   IsVisible="{Binding SavedMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                   VerticalAlignment="Center"
-                   Foreground="LimeGreen"/>
-      </StackPanel>
+  <DockPanel Margin="20,16">
+    <!-- Page Header -->
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14" Spacing="2">
+      <TextBlock Text="Settings" Classes="h1"/>
+      <TextBlock Text="Configure hub connection, clipboard behavior, and local storage paths" Classes="muted"/>
     </StackPanel>
-  </ScrollViewer>
+
+    <ScrollViewer>
+      <StackPanel Spacing="14" MaxWidth="680" HorizontalAlignment="Left">
+        <!-- Connection Card -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Connection" Classes="h2"/>
+
+            <Grid ColumnDefinitions="160,*">
+              <TextBlock Grid.Column="0" Text="Hub URL" VerticalAlignment="Center" Classes="muted"/>
+              <TextBox Grid.Column="1" Text="{Binding HubUrl}" Watermark="http://127.0.0.1:5168"/>
+            </Grid>
+
+            <StackPanel Spacing="2">
+              <CheckBox Content="Auto-connect on startup" IsChecked="{Binding AutoConnectOnStartup}"/>
+              <TextBlock Text="Automatically connect to the saved hub when Tarantula launches." Classes="muted" Margin="28,0,0,0"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Clipboard Sync Card -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Clipboard Sync" Classes="h2"/>
+
+            <StackPanel Spacing="2">
+              <CheckBox Content="Auto-send local clipboard copies to hub" IsChecked="{Binding AutoSyncLocalClipboard}"/>
+              <TextBlock Text="Watches your clipboard for new text copies and sends them to connected devices." Classes="muted" Margin="28,0,0,0"/>
+            </StackPanel>
+
+            <StackPanel Spacing="2">
+              <CheckBox Content="Auto-copy incoming hub entries to local clipboard" IsChecked="{Binding AutoSyncHubClipboard}"/>
+              <TextBlock Text="Places incoming text and downloaded Quickie files directly onto your clipboard." Classes="muted" Margin="28,0,0,0"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Storage Card -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Storage" Classes="h2"/>
+
+            <Grid ColumnDefinitions="160,*,Auto,Auto">
+              <TextBlock Grid.Column="0" Text="Local Temp Folder" VerticalAlignment="Center" Classes="muted"/>
+              <TextBox Grid.Column="1" Text="{Binding LocalTempFolder}"/>
+              <Button Grid.Column="2" Content="Browse..." Click="OnBrowseTempFolderClick" Margin="8,0,0,0"/>
+              <Button Grid.Column="3" Command="{Binding OpenTempFolderCommand}" ToolTip.Tip="Open folder" Margin="6,0,0,0" Padding="9,6">
+                <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14"/>
+              </Button>
+            </Grid>
+
+            <Grid ColumnDefinitions="160,*,Auto,Auto">
+              <TextBlock Grid.Column="0" Text="Local Permanent Folder" VerticalAlignment="Center" Classes="muted"/>
+              <TextBox Grid.Column="1" Text="{Binding LocalPermanentFolder}"/>
+              <Button Grid.Column="2" Content="Browse..." Click="OnBrowsePermanentFolderClick" Margin="8,0,0,0"/>
+              <Button Grid.Column="3" Command="{Binding OpenPermanentFolderCommand}" ToolTip.Tip="Open folder" Margin="6,0,0,0" Padding="9,6">
+                <PathIcon Data="{StaticResource IconFolder}" Width="14" Height="14"/>
+              </Button>
+            </Grid>
+
+            <Grid ColumnDefinitions="160,Auto">
+              <TextBlock Grid.Column="0" Text="Max Quick Files Kept" VerticalAlignment="Center" Classes="muted"/>
+              <NumericUpDown Grid.Column="1" Value="{Binding MaxZoneAFiles}" Minimum="1" Maximum="100" Width="140"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Button Classes="primary"
+                Content="Save Settings"
+                Command="{Binding SaveSettingsCommand}"
+                HorizontalAlignment="Left"/>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
 </UserControl>

@@ -5,44 +5,77 @@
              x:Class="client.Views.DevicesView"
              x:DataType="vm:DevicesViewModel">
 
-  <DockPanel Margin="12">
-    <!-- Your Device Card -->
-    <Border DockPanel.Dock="Top"
-            Classes="card"
-            Margin="0,0,0,14">
-      <StackPanel Spacing="10">
-        <TextBlock Text="Your Device" FontWeight="SemiBold" FontSize="15"/>
+  <DockPanel Margin="20,16">
+    <!-- Page Header -->
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14" Spacing="2">
+      <TextBlock Text="Devices" Classes="h1"/>
+      <TextBlock Text="Manage your device identity and view devices on this hub" Classes="muted"/>
+    </StackPanel>
 
-        <Grid ColumnDefinitions="120,*,Auto">
-          <TextBlock Grid.Column="0" Text="Nickname:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1" Text="{Binding NicknameInput}"/>
-          <Button Grid.Column="2" Content="Save" Command="{Binding SaveNicknameCommand}" Margin="8,0,0,0" Padding="14,6"/>
+    <!-- Your Device Card -->
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,16">
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0" Text="This Device" Classes="h2" VerticalAlignment="Center"/>
+          <Border Grid.Column="1" Classes="badge">
+            <TextBlock Text="{Binding DeviceIdDisplay, StringFormat='ID: {0}'}" FontSize="11" Classes="muted"/>
+          </Border>
         </Grid>
 
-        <Grid ColumnDefinitions="120,*,Auto">
-          <TextBlock Grid.Column="0" Text="Hub URL:" VerticalAlignment="Center"/>
+        <Grid ColumnDefinitions="110,*,Auto">
+          <TextBlock Grid.Column="0" Text="Nickname" VerticalAlignment="Center" Classes="muted"/>
+          <TextBox Grid.Column="1" Text="{Binding NicknameInput}" Watermark="Enter device nickname"/>
+          <Button Grid.Column="2" Content="Save" Command="{Binding SaveNicknameCommand}" Margin="8,0,0,0"/>
+        </Grid>
+
+        <Grid ColumnDefinitions="110,*,Auto">
+          <TextBlock Grid.Column="0" Text="Hub URL" VerticalAlignment="Center" Classes="muted"/>
           <TextBox Grid.Column="1" Text="{Binding HubUrlInput}" Watermark="http://100.x.x.x:5168"/>
-          <Button Grid.Column="2" Content="Connect" Command="{Binding ConnectToHubCommand}" Margin="8,0,0,0" Padding="14,6"/>
+          <Button Grid.Column="2" Classes="primary" Content="Connect" Command="{Binding ConnectToHubCommand}" Margin="8,0,0,0"/>
         </Grid>
       </StackPanel>
     </Border>
 
-    <!-- Connected Devices List -->
-    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-      <TextBlock Text="Connected Devices" FontWeight="SemiBold" FontSize="15"/>
+    <!-- Connected Devices Header -->
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <TextBlock Text="Network Devices" Classes="h2"/>
     </StackPanel>
 
-    <ScrollViewer>
+    <!-- Empty State -->
+    <Border DockPanel.Dock="Top"
+            Classes="card"
+            IsVisible="{Binding HasNoDevices}"
+            HorizontalAlignment="Stretch"
+            Padding="28">
+      <StackPanel HorizontalAlignment="Center" Spacing="6">
+        <TextBlock Text="No devices listed" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Connect to a hub to see active devices on the network." Classes="muted" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Connected Devices List -->
+    <ScrollViewer IsVisible="{Binding !HasNoDevices}">
       <ItemsControl ItemsSource="{Binding ConnectedDevices}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="models:DeviceInfo">
             <Border Classes="card" Margin="0,0,0,8">
               <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Spacing="2">
-                  <TextBlock Text="{Binding Nickname}" FontWeight="SemiBold"/>
-                  <TextBlock Text="{Binding IpAddress}" Opacity="0.65"/>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <PathIcon Data="{StaticResource IconDevices}" Width="16" Height="16" Foreground="{StaticResource TextMuted}"/>
+                  <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Nickname}" FontWeight="SemiBold"/>
+                      <Border Classes="badge" IsVisible="{Binding IsSelf}">
+                        <TextBlock Text="You" FontSize="11"/>
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding LastActiveText}" Classes="muted"/>
+                  </StackPanel>
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8"/>
+
+                <Border Grid.Column="1" Classes="badge" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding StatusText}" FontSize="11"/>
+                </Border>
               </Grid>
             </Border>
           </DataTemplate>

@@ -262,11 +262,37 @@ public partial class FeedViewModel : ObservableObject
                 {
                     RemoteFileForClipboard?.Invoke(localPath);
                 }
+
+                EnforceLocalTempLimit();
             });
         }
         catch (Exception ex)
         {
             Dispatcher.UIThread.Post(() => _toastService.Show($"Auto-download failed for '{metadata.FileName}': {ex.Message}", ToastKind.Error));
+        }
+    }
+
+    private void EnforceLocalTempLimit()
+    {
+        try
+        {
+            if (!Directory.Exists(_settings.LocalTempFolder))
+                return;
+
+            var limit = Math.Max(1, _settings.MaxZoneAFiles);
+            var files = new DirectoryInfo(_settings.LocalTempFolder)
+                .GetFiles()
+                .OrderByDescending(f => f.LastWriteTimeUtc)
+                .Skip(limit);
+
+            foreach (var oldFile in files)
+            {
+                try { oldFile.Delete(); } catch { /* ignore locked files */ }
+            }
+        }
+        catch
+        {
+            // Ignore temp folder enumeration errors.
         }
     }
 

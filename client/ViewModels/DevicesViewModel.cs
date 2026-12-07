@@ -11,6 +11,7 @@ public partial class DevicesViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _mainVm;
     private readonly SignalRService _signalRService;
+    private readonly ToastService _toastService;
     private readonly AppSettings _settings;
 
     [ObservableProperty]
@@ -19,15 +20,28 @@ public partial class DevicesViewModel : ObservableObject
     [ObservableProperty]
     private string _hubUrlInput;
 
+    public string DeviceIdDisplay => string.IsNullOrWhiteSpace(_settings.DeviceId)
+        ? "Not assigned yet"
+        : _settings.DeviceId;
+
+    public bool HasNoDevices => ConnectedDevices.Count == 0;
+
     public ObservableCollection<DeviceInfo> ConnectedDevices { get; } = [];
 
-    public DevicesViewModel(MainWindowViewModel mainVm, SignalRService signalRService, AppSettings settings)
+    public DevicesViewModel(
+        MainWindowViewModel mainVm,
+        SignalRService signalRService,
+        ToastService toastService,
+        AppSettings settings)
     {
         _mainVm = mainVm;
         _signalRService = signalRService;
+        _toastService = toastService;
         _settings = settings;
         _nicknameInput = settings.DeviceNickname;
         _hubUrlInput = settings.HubUrl;
+
+        ConnectedDevices.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoDevices));
 
         _signalRService.DevicesUpdated += devices =>
             Dispatcher.UIThread.Post(() => UpdateDevices(devices));
@@ -38,21 +52,28 @@ public partial class DevicesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveNicknameAsync()
     {
-        if (!string.IsNullOrWhiteSpace(NicknameInput))
+        if (string.IsNullOrWhiteSpace(NicknameInput))
         {
-            var name = NicknameInput.Trim();
-            _mainVm.UpdateNickname(name);
-            await _signalRService.SetNicknameAsync(name);
+            _toastService.Show("Nickname cannot be empty", ToastKind.Error);
+            return;
         }
+
+        var name = NicknameInput.Trim();
+        _mainVm.UpdateNickname(name);
+        await _signalRService.SetNicknameAsync(name);
+        _toastService.Show("Nickname updated", ToastKind.Success, 2000);
     }
 
     [RelayCommand]
     private async Task ConnectToHubAsync()
     {
-        if (!string.IsNullOrWhiteSpace(HubUrlInput))
+        if (string.IsNullOrWhiteSpace(HubUrlInput))
         {
-            await _mainVm.ConnectToHubAsync(HubUrlInput.Trim());
+            _toastService.Show("Hub URL cannot be empty", ToastKind.Error);
+            return;
         }
+
+        await _mainVm.ConnectToHubAsync(HubUrlInput.Trim());
     }
 
     private void UpdateDevices(List<ServerDeviceInfo> devices)
@@ -65,26 +86,33 @@ public partial class DevicesViewModel : ObservableObject
                 ConnectionId = d.ConnectionId ?? string.Empty,
                 Nickname = d.Nickname,
                 IpAddress = d.ConnectionId is not null ? "Connected" : "Idle",
-                IsConnected = d.ConnectionId is not null
+                IsConnected = d.ConnectionId is not null,
+                LastActiveUtc = DateTime.SpecifyKind(d.LastActive, DateTimeKind.Utc)
             });
         }
+        OnPropertyChanged(nameof(DeviceIdDisplay));
     }
 
     public void RefreshSelfDevice()
     {
+        OnPropertyChanged(nameof(DeviceIdDisplay));
+
         var existingSelf = ConnectedDevices.FirstOrDefault(d => d.IsSelf);
         if (existingSelf is not null)
         {
             ConnectedDevices.Remove(existingSelf);
         }
 
-        ConnectedDevices.Insert(0, new DeviceInfo
+        if (ConnectedDevices.Count == 0)
         {
-            ConnectionId = "local",
-            Nickname = $"{_settings.DeviceNickname} (This device)",
-            IpAddress = "Local",
-            IsConnected = true,
-            IsSelf = true
-        });
+            ConnectedDevices.Add(new DeviceInfo
+            {
+                ConnectionId = "local",
+                Nickname = _settings.DeviceNickname,
+                IpAddress = "Local",
+                IsConnected = true,
+                IsSelf = true
+            });
+        }
     }
 }

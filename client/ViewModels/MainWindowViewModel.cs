@@ -73,8 +73,8 @@ public partial class MainWindowViewModel : ObservableObject
         Transfers = new TransfersViewModel();
         Feed = new FeedViewModel(signalRService, fileTransferService, Transfers, toastService, _settings);
         Files = new FilesViewModel(signalRService, fileTransferService, Transfers, toastService, _settings);
-        Devices = new DevicesViewModel(this, signalRService, _settings);
-        SettingsVm = new SettingsViewModel(settingsService, _settings, this);
+        Devices = new DevicesViewModel(this, signalRService, toastService, _settings);
+        SettingsVm = new SettingsViewModel(settingsService, toastService, _settings, this);
 
         _signalRService.StatusChanged += status =>
             Dispatcher.UIThread.Post(() => OnConnectionStatusChanged(status));

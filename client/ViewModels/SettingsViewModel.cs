@@ -8,6 +8,7 @@ namespace client.ViewModels;
 public partial class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _settingsService;
+    private readonly ToastService _toastService;
     private readonly AppSettings _settings;
     private readonly MainWindowViewModel _mainVm;
 
@@ -32,15 +33,14 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private int _maxZoneAFiles;
 
-    [ObservableProperty]
-    private string? _savedMessage;
-
     public SettingsViewModel(
         SettingsService settingsService,
+        ToastService toastService,
         AppSettings settings,
         MainWindowViewModel mainVm)
     {
         _settingsService = settingsService;
+        _toastService = toastService;
         _settings = settings;
         _mainVm = mainVm;
 
@@ -54,9 +54,29 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenTempFolder()
+    {
+        ShellHelper.OpenFolder(LocalTempFolder);
+    }
+
+    [RelayCommand]
+    private void OpenPermanentFolder()
+    {
+        ShellHelper.OpenFolder(LocalPermanentFolder);
+    }
+
+    [RelayCommand]
     private void SaveSettings()
     {
-        _settings.HubUrl = HubUrl.Trim();
+        var trimmedUrl = HubUrl.Trim();
+        if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            _toastService.Show("Hub URL must be a valid http:// or https:// address", ToastKind.Error);
+            return;
+        }
+
+        _settings.HubUrl = trimmedUrl;
         _settings.AutoConnectOnStartup = AutoConnectOnStartup;
         _settings.AutoSyncLocalClipboard = AutoSyncLocalClipboard;
         _settings.AutoSyncHubClipboard = AutoSyncHubClipboard;
@@ -67,6 +87,6 @@ public partial class SettingsViewModel : ObservableObject
         _settingsService.Save(_settings);
         _mainVm.Devices.HubUrlInput = _settings.HubUrl;
         _mainVm.NotifySettingsChanged();
-        SavedMessage = "Settings saved.";
+        _toastService.Show("Settings saved", ToastKind.Success, 2000);
     }
 }
