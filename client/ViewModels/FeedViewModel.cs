@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,13 +12,15 @@ public partial class FeedViewModel : ObservableObject
 {
     private readonly SignalRService _signalRService;
     private readonly FileTransferService _fileTransferService;
+    private readonly ToastService _toastService;
     private readonly AppSettings _settings;
 
     [ObservableProperty]
     private string _textInput = string.Empty;
 
     [ObservableProperty]
-    private string? _infoMessage;
+    [NotifyPropertyChangedFor(nameof(UploadButtonText))]
+    private bool _isUploading;
 
     public ObservableCollection<ClipboardItem> HistoryItems { get; } = [];
     public ObservableCollection<PendingUploadFile> StagedFiles { get; } = [];
@@ -25,15 +28,21 @@ public partial class FeedViewModel : ObservableObject
     public event Action<string>? RemoteFileForClipboard;
 
     public bool HasStagedFiles => StagedFiles.Count > 0;
+    public bool HasNoHistory => HistoryItems.Count == 0;
+    public string UploadButtonText => IsUploading ? "Uploading..." : "Upload Staged Files";
 
     public FeedViewModel(
         SignalRService signalRService,
         FileTransferService fileTransferService,
+        ToastService toastService,
         AppSettings settings)
     {
         _signalRService = signalRService;
         _fileTransferService = fileTransferService;
+        _toastService = toastService;
         _settings = settings;
+
+        HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
 
         _signalRService.ClipboardHistoryReceived += entries =>
         {
@@ -90,8 +99,6 @@ public partial class FeedViewModel : ObservableObject
             return;
 
         var text = TextInput.Trim();
-        InfoMessage = null;
-
         await _signalRService.SendTextAsync(text);
 
         AddHistoryItem(new ClipboardItem
@@ -128,7 +135,6 @@ public partial class FeedViewModel : ObservableObject
 
         StagedFiles.Add(new PendingUploadFile(localPath, keepPermanently: false));
         OnPropertyChanged(nameof(HasStagedFiles));
-        InfoMessage = null;
     }
 
     [RelayCommand]
@@ -139,34 +145,63 @@ public partial class FeedViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ToggleExpand(ClipboardItem item)
+    {
+        item.IsExpanded = !item.IsExpanded;
+    }
+
+    [RelayCommand]
+    private void OpenItemFolder(ClipboardItem item)
+    {
+        ShellHelper.OpenFolder(item.LocalFilePath);
+    }
+
+    public void NotifyCopied(string label)
+    {
+        _toastService.Show($"Copied {label} to clipboard", ToastKind.Success, 1800);
+    }
+
+    [RelayCommand]
     private async Task UploadStagedFilesAsync()
     {
-        if (StagedFiles.Count == 0)
+        if (StagedFiles.Count == 0 || IsUploading)
             return;
 
-        InfoMessage = null;
+        IsUploading = true;
+        var uploadedCount = 0;
 
-        foreach (var file in StagedFiles.ToList())
+        try
         {
-            try
+            foreach (var file in StagedFiles.ToList())
             {
-                var isQuickie = file.IsQuickie;
-                await _fileTransferService.UploadFileAsync(
-                    _settings.HubUrl,
-                    file.LocalPath,
-                    file.KeepPermanently,
-                    isQuickie,
-                    _settings.DeviceNickname);
+                try
+                {
+                    await _fileTransferService.UploadFileAsync(
+                        _settings.HubUrl,
+                        file.LocalPath,
+                        file.KeepPermanently,
+                        file.IsQuickie,
+                        _settings.DeviceNickname);
 
-                StagedFiles.Remove(file);
+                    StagedFiles.Remove(file);
+                    uploadedCount++;
+                }
+                catch (Exception ex)
+                {
+                    _toastService.Show($"Upload failed for '{file.FileName}': {ex.Message}", ToastKind.Error);
+                }
             }
-            catch (Exception ex)
+
+            if (uploadedCount > 0)
             {
-                InfoMessage = $"Upload failed for '{file.FileName}': {ex.Message}";
+                _toastService.Show($"Uploaded {uploadedCount} file(s)", ToastKind.Success, 2200);
             }
         }
-
-        OnPropertyChanged(nameof(HasStagedFiles));
+        finally
+        {
+            IsUploading = false;
+            OnPropertyChanged(nameof(HasStagedFiles));
+        }
     }
 
     private async Task HandleIncomingQuickieAsync(ServerFileMetadata metadata)
@@ -201,7 +236,7 @@ public partial class FeedViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Dispatcher.UIThread.Post(() => InfoMessage = $"Auto-download failed for '{metadata.FileName}': {ex.Message}");
+            Dispatcher.UIThread.Post(() => _toastService.Show($"Auto-download failed for '{metadata.FileName}': {ex.Message}", ToastKind.Error));
         }
     }
 

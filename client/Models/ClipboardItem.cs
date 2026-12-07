@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace client.Models;
 
 public enum FeedItemKind
@@ -6,7 +8,7 @@ public enum FeedItemKind
     ZoneAFile
 }
 
-public class ClipboardItem
+public partial class ClipboardItem : ObservableObject
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public FeedItemKind Kind { get; set; } = FeedItemKind.Text;
@@ -16,6 +18,11 @@ public class ClipboardItem
     // Text payload
     public string? TextContent { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MaxTextLines))]
+    [NotifyPropertyChangedFor(nameof(ExpandButtonText))]
+    private bool _isExpanded;
+
     // Zone A file payload
     public string? FileName { get; set; }
     public long FileSizeBytes { get; set; }
@@ -24,6 +31,12 @@ public class ClipboardItem
 
     public bool IsText => Kind == FeedItemKind.Text;
     public bool IsFile => Kind == FeedItemKind.ZoneAFile;
+
+    public bool IsLongText => IsText && !string.IsNullOrEmpty(TextContent)
+        && (TextContent.Length > 260 || TextContent.Count(c => c == '\n') >= 4);
+
+    public int MaxTextLines => IsExpanded ? 0 : 5;
+    public string ExpandButtonText => IsExpanded ? "Show less" : "Show more";
 
     public string FormattedTimestamp => Timestamp.LocalDateTime.ToString("HH:mm:ss");
     public string FormattedSize => FormatBytes(FileSizeBytes);

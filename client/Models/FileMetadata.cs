@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace client.Models;
 
 public enum FileStorageKind
@@ -6,7 +8,7 @@ public enum FileStorageKind
     Permanent
 }
 
-public class FileMetadata
+public partial class FileMetadata : ObservableObject
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string FileName { get; set; } = string.Empty;
@@ -14,9 +16,19 @@ public class FileMetadata
     public string SenderNickname { get; set; } = "Unknown";
     public DateTimeOffset UploadedAt { get; set; } = DateTimeOffset.Now;
     public FileStorageKind StorageKind { get; set; } = FileStorageKind.TempZoneB;
-    public bool IsDownloaded { get; set; }
-    public string? LocalPath { get; set; }
-    public double DownloadProgress { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanDownload))]
+    private bool _isDownloaded;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanDownload))]
+    private bool _isDownloading;
+
+    [ObservableProperty]
+    private string? _localPath;
+
+    public bool CanDownload => !IsDownloaded && !IsDownloading;
 
     public bool IsPermanent => StorageKind == FileStorageKind.Permanent;
     public string BadgeText => IsPermanent ? "Permanent" : "Temporary";

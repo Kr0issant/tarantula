@@ -96,6 +96,10 @@ public partial class FeedView : UserControl
             if (clipboard is not null)
             {
                 await clipboard.SetTextAsync(text);
+                if (DataContext is FeedViewModel vm)
+                {
+                    vm.NotifyCopied("text");
+                }
             }
         }
     }
@@ -115,6 +119,10 @@ public partial class FeedView : UserControl
             var data = new DataTransfer();
             data.Add(DataTransferItem.CreateFile(storageFile));
             await topLevel.Clipboard.SetDataAsync(data);
+            if (DataContext is FeedViewModel vm)
+            {
+                vm.NotifyCopied("file");
+            }
         }
     }
 }

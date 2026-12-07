@@ -67,8 +67,8 @@ public partial class MainWindowViewModel : ObservableObject
         _hubUrl = _settings.HubUrl;
         _deviceNickname = _settings.DeviceNickname;
 
-        Feed = new FeedViewModel(signalRService, fileTransferService, _settings);
-        Files = new FilesViewModel(signalRService, fileTransferService, _settings);
+        Feed = new FeedViewModel(signalRService, fileTransferService, toastService, _settings);
+        Files = new FilesViewModel(signalRService, fileTransferService, toastService, _settings);
         Devices = new DevicesViewModel(this, signalRService, _settings);
         SettingsVm = new SettingsViewModel(settingsService, _settings, this);
 

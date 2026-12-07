@@ -6,65 +6,137 @@
              x:DataType="vm:FilesViewModel">
 
   <Grid Background="Transparent" DragDrop.AllowDrop="True">
-    <DockPanel Margin="12">
-    <!-- Filter Bar -->
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All" Padding="14,6"/>
-        <Button Content="Temporary" Command="{Binding SetFilterCommand}" CommandParameter="Temp" Padding="14,6"/>
-        <Button Content="Permanent" Command="{Binding SetFilterCommand}" CommandParameter="Permanent" Padding="14,6"/>
+    <DockPanel Margin="20,16">
+      <!-- Page Header -->
+      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14" Spacing="2">
+        <TextBlock Text="Files" Classes="h1"/>
+        <TextBlock Text="Browse and download temporary or permanent files stored on the hub" Classes="muted"/>
       </StackPanel>
-      <TextBlock Text="{Binding StatusMessage}"
-                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                 Classes="muted"
-                 TextWrapping="Wrap"/>
-    </StackPanel>
 
-    <!-- File List -->
-    <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding FilteredFiles}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="models:FileMetadata">
-            <Border Classes="card" Margin="0,0,0,8">
-              <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Spacing="4">
-                  <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding BadgeText}" Opacity="0.75"/>
-                  </StackPanel>
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="{Binding FormattedSize}" Opacity="0.7"/>
-                    <TextBlock Text="{Binding SenderNickname, StringFormat='From: {0}'}" Opacity="0.7"/>
-                    <TextBlock Text="{Binding FormattedUploadedAt}" Opacity="0.7"/>
-                  </StackPanel>
-                </StackPanel>
+      <!-- Filter + Search Bar -->
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,14">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+          <Button Classes="nav"
+                  Classes.active="{Binding IsFilterAll}"
+                  Content="All"
+                  Command="{Binding SetFilterCommand}"
+                  CommandParameter="All"
+                  HorizontalAlignment="Left"
+                  Padding="14,7"/>
+          <Button Classes="nav"
+                  Classes.active="{Binding IsFilterTemp}"
+                  Content="Temporary"
+                  Command="{Binding SetFilterCommand}"
+                  CommandParameter="Temp"
+                  HorizontalAlignment="Left"
+                  Padding="14,7"/>
+          <Button Classes="nav"
+                  Classes.active="{Binding IsFilterPermanent}"
+                  Content="Permanent"
+                  Command="{Binding SetFilterCommand}"
+                  CommandParameter="Permanent"
+                  HorizontalAlignment="Left"
+                  Padding="14,7"/>
+        </StackPanel>
 
-                <Button Grid.Column="1"
-                        Content="Download"
-                        Command="{Binding $parent[UserControl].((vm:FilesViewModel)DataContext).DownloadFileCommand}"
-                        CommandParameter="{Binding}"
-                        VerticalAlignment="Center"
-                        Padding="12,5"/>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
-  </DockPanel>
+        <TextBox Grid.Column="1"
+                 Watermark="Search by filename or sender..."
+                 Text="{Binding SearchQuery}"
+                 Margin="14,0,8,0"/>
+
+        <Button Grid.Column="2"
+                Content="Refresh"
+                Command="{Binding RefreshCommand}"/>
+      </Grid>
+
+      <!-- Pagination Footer -->
+      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+        <TextBlock Grid.Column="0" Text="{Binding PageInfoText}" Classes="muted" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <Button Content="Previous" Command="{Binding PrevPageCommand}" IsEnabled="{Binding HasPrevPage}"/>
+          <Button Content="Next" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}"/>
+        </StackPanel>
+      </Grid>
+
+      <!-- Empty State -->
+      <Border Classes="card"
+              IsVisible="{Binding HasNoFiles}"
+              VerticalAlignment="Top"
+              Padding="28">
+        <StackPanel HorizontalAlignment="Center" Spacing="6">
+          <TextBlock Text="No files found" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+          <TextBlock Text="Upload files from Feed or drag and drop them here." Classes="muted" HorizontalAlignment="Center"/>
+        </StackPanel>
+      </Border>
+
+      <!-- File List -->
+      <ScrollViewer IsVisible="{Binding !HasNoFiles}">
+        <ItemsControl ItemsSource="{Binding FilteredFiles}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:FileMetadata">
+              <Border Classes="card" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <PathIcon Data="{StaticResource IconFiles}" Width="14" Height="14" Foreground="{StaticResource TextMuted}"/>
+                      <TextBlock Text="{Binding FileName}" FontWeight="SemiBold"/>
+                      <Border Classes="badge">
+                        <TextBlock Text="{Binding BadgeText}" FontSize="11"/>
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                      <TextBlock Text="{Binding FormattedSize}" Classes="muted"/>
+                      <TextBlock Text="{Binding SenderNickname, StringFormat='From {0}'}" Classes="muted"/>
+                      <TextBlock Text="{Binding FormattedUploadedAt}" Classes="muted"/>
+                    </StackPanel>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button IsVisible="{Binding CanDownload}"
+                            Command="{Binding $parent[UserControl].((vm:FilesViewModel)DataContext).DownloadFileCommand}"
+                            CommandParameter="{Binding}"
+                            Padding="12,6">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconDownload}" Width="13" Height="13"/>
+                        <TextBlock Text="Download"/>
+                      </StackPanel>
+                    </Button>
+
+                    <Button IsVisible="{Binding IsDownloading}"
+                            IsEnabled="False"
+                            Content="Downloading..."
+                            Padding="12,6"/>
+
+                    <Button IsVisible="{Binding IsDownloaded}"
+                            Command="{Binding $parent[UserControl].((vm:FilesViewModel)DataContext).OpenFileFolderCommand}"
+                            CommandParameter="{Binding}"
+                            Padding="12,6">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="13" Height="13"/>
+                        <TextBlock Text="Open Folder"/>
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
 
     <!-- Translucent Drag & Drop Overlay -->
     <Border x:Name="DropOverlay"
             IsVisible="False"
             IsHitTestVisible="False"
-            Background="#CC131824"
-            BorderBrush="#3B82F6"
+            Background="#CC111418"
+            BorderBrush="{StaticResource AccentPrimary}"
             BorderThickness="2"
-            CornerRadius="12"
-            Margin="12">
+            CornerRadius="10"
+            Margin="16">
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
         <TextBlock Text="Drop files here"
-                   FontSize="22"
+                   FontSize="20"
                    FontWeight="SemiBold"
                    HorizontalAlignment="Center"/>
         <TextBlock Text="Files will be staged in Feed for upload"
