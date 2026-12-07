@@ -61,20 +61,25 @@ public partial class MainWindowViewModel : ObservableObject
         SettingsService settingsService,
         SignalRService signalRService,
         FileTransferService fileTransferService,
-        ToastService toastService)
+        ToastService toastService,
+        IPlatformService platformService)
     {
         _settingsService = settingsService;
         _signalRService = signalRService;
         Toast = toastService;
         _settings = _settingsService.Load();
+        if (string.IsNullOrWhiteSpace(_settings.LocalPermanentFolder))
+        {
+            _settings.LocalPermanentFolder = platformService.GetDefaultPermanentFolder();
+        }
         _hubUrl = _settings.HubUrl;
         _deviceNickname = _settings.DeviceNickname;
 
-        Transfers = new TransfersViewModel();
-        Feed = new FeedViewModel(signalRService, fileTransferService, Transfers, toastService, _settings);
-        Files = new FilesViewModel(signalRService, fileTransferService, Transfers, toastService, _settings);
+        Transfers = new TransfersViewModel(platformService);
+        Feed = new FeedViewModel(signalRService, fileTransferService, Transfers, toastService, platformService, _settings);
+        Files = new FilesViewModel(signalRService, fileTransferService, Transfers, toastService, platformService, _settings);
         Devices = new DevicesViewModel(this, signalRService, toastService, _settings);
-        SettingsVm = new SettingsViewModel(settingsService, toastService, _settings, this);
+        SettingsVm = new SettingsViewModel(settingsService, toastService, platformService, _settings, this);
 
         _signalRService.StatusChanged += status =>
             Dispatcher.UIThread.Post(() => OnConnectionStatusChanged(status));

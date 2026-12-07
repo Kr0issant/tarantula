@@ -14,6 +14,7 @@ public partial class FeedViewModel : ObservableObject
     private readonly FileTransferService _fileTransferService;
     private readonly TransfersViewModel _transfersViewModel;
     private readonly ToastService _toastService;
+    private readonly IPlatformService _platformService;
     private readonly AppSettings _settings;
 
     [ObservableProperty]
@@ -37,12 +38,14 @@ public partial class FeedViewModel : ObservableObject
         FileTransferService fileTransferService,
         TransfersViewModel transfersViewModel,
         ToastService toastService,
+        IPlatformService platformService,
         AppSettings settings)
     {
         _signalRService = signalRService;
         _fileTransferService = fileTransferService;
         _transfersViewModel = transfersViewModel;
         _toastService = toastService;
+        _platformService = platformService;
         _settings = settings;
 
         HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
@@ -157,7 +160,7 @@ public partial class FeedViewModel : ObservableObject
     [RelayCommand]
     private void OpenItemFolder(ClipboardItem item)
     {
-        ShellHelper.OpenFolder(item.LocalFilePath);
+        _platformService.OpenFolder(item.LocalFilePath);
     }
 
     public void NotifyCopied(string label)

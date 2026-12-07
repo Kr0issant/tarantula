@@ -9,6 +9,7 @@ public partial class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _settingsService;
     private readonly ToastService _toastService;
+    private readonly IPlatformService _platformService;
     private readonly AppSettings _settings;
     private readonly MainWindowViewModel _mainVm;
 
@@ -39,11 +40,13 @@ public partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(
         SettingsService settingsService,
         ToastService toastService,
+        IPlatformService platformService,
         AppSettings settings,
         MainWindowViewModel mainVm)
     {
         _settingsService = settingsService;
         _toastService = toastService;
+        _platformService = platformService;
         _settings = settings;
         _mainVm = mainVm;
 
@@ -60,13 +63,13 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void OpenTempFolder()
     {
-        ShellHelper.OpenFolder(LocalTempFolder);
+        _platformService.OpenFolder(LocalTempFolder);
     }
 
     [RelayCommand]
     private void OpenPermanentFolder()
     {
-        ShellHelper.OpenFolder(LocalPermanentFolder);
+        _platformService.OpenFolder(LocalPermanentFolder);
     }
 
     [RelayCommand]

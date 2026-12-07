@@ -9,6 +9,8 @@ public class AppSettings
     public string DeviceNickname { get; set; } = Environment.MachineName;
     public bool AutoConnectOnStartup { get; set; } = false;
     public bool MinimizeToTray { get; set; } = true;
+    public bool KeepConnectedInBackground { get; set; } = false;
+    public bool ShowBackgroundNotification { get; set; } = true;
 
     public bool AutoSyncLocalClipboard { get; set; } = false;
     public bool AutoSyncHubClipboard { get; set; } = false;

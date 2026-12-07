@@ -26,12 +26,14 @@ public partial class App : Application
             var signalRService = new SignalRService();
             var fileTransferService = new FileTransferService();
             var toastService = new ToastService();
+            var platformService = new DesktopPlatformService();
 
             var mainVm = new MainWindowViewModel(
                 settingsService,
                 signalRService,
                 fileTransferService,
-                toastService);
+                toastService,
+                platformService);
 
             var mainWindow = new MainWindow
             {

@@ -23,6 +23,7 @@ public partial class FilesViewModel : ObservableObject
     private readonly FileTransferService _fileTransferService;
     private readonly TransfersViewModel _transfersViewModel;
     private readonly ToastService _toastService;
+    private readonly IPlatformService _platformService;
     private readonly AppSettings _settings;
 
     private readonly List<FileMetadata> _allFiles = [];
@@ -62,12 +63,14 @@ public partial class FilesViewModel : ObservableObject
         FileTransferService fileTransferService,
         TransfersViewModel transfersViewModel,
         ToastService toastService,
+        IPlatformService platformService,
         AppSettings settings)
     {
         _signalRService = signalRService;
         _fileTransferService = fileTransferService;
         _transfersViewModel = transfersViewModel;
         _toastService = toastService;
+        _platformService = platformService;
         _settings = settings;
 
         FilteredFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoFiles));
@@ -173,7 +176,7 @@ public partial class FilesViewModel : ObservableObject
     [RelayCommand]
     private void OpenFileFolder(FileMetadata file)
     {
-        ShellHelper.OpenFolder(file.LocalPath);
+        _platformService.OpenFolder(file.LocalPath);
     }
 
     private async Task LoadFilesAsync()

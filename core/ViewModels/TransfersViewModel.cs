@@ -10,13 +10,16 @@ namespace client.ViewModels;
 
 public partial class TransfersViewModel : ObservableObject
 {
+    private readonly IPlatformService _platformService;
+
     public ObservableCollection<TransferItem> Transfers { get; } = [];
 
     public bool HasNoTransfers => Transfers.Count == 0;
     public bool HasCompletedTransfers => Transfers.Any(t => !t.IsInProgress);
 
-    public TransfersViewModel()
+    public TransfersViewModel(IPlatformService platformService)
     {
+        _platformService = platformService;
         Transfers.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasNoTransfers));
@@ -107,7 +110,7 @@ public partial class TransfersViewModel : ObservableObject
     [RelayCommand]
     private void OpenFolder(TransferItem item)
     {
-        ShellHelper.OpenFolder(item.LocalPath);
+        _platformService.OpenFolder(item.LocalPath);
     }
 
     [RelayCommand]
