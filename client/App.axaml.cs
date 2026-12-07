@@ -1,9 +1,7 @@
-using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using client.Services;
 using client.ViewModels;
@@ -72,10 +70,12 @@ public partial class App : Application
         menu.Add(new NativeMenuItemSeparator());
         menu.Add(quitItem);
 
+        using var iconStream = AssetLoader.Open(new Uri("avares://client/Assets/tarantula.png"));
+
         _trayIcon = new TrayIcon
         {
             ToolTipText = "Tarantula",
-            Icon = CreateTealTrayIcon(),
+            Icon = new WindowIcon(iconStream),
             Menu = menu,
             IsVisible = true
         };
@@ -92,37 +92,5 @@ public partial class App : Application
             window.WindowState = WindowState.Normal;
         }
         window.Activate();
-    }
-
-    private static WindowIcon CreateTealTrayIcon()
-    {
-        const int size = 16;
-        var bitmap = new WriteableBitmap(
-            new PixelSize(size, size),
-            new Vector(96, 96),
-            PixelFormat.Bgra8888,
-            AlphaFormat.Premul);
-
-        using (var fb = bitmap.Lock())
-        {
-            unsafe
-            {
-                var ptr = (uint*)fb.Address;
-                for (var y = 0; y < size; y++)
-                {
-                    for (var x = 0; x < size; x++)
-                    {
-                        var isBorder = x == 0 || y == 0 || x == size - 1 || y == size - 1;
-                        // BGRA: #0F9D8A -> B=0x8A, G=0x9D, R=0x0F, A=0xFF
-                        ptr[y * size + x] = isBorder ? 0xFF14B8A6u : 0xFF0F9D8Au;
-                    }
-                }
-            }
-        }
-
-        using var ms = new MemoryStream();
-        bitmap.Save(ms);
-        ms.Position = 0;
-        return new WindowIcon(ms);
     }
 }
