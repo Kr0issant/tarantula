@@ -24,6 +24,9 @@ public partial class SettingsViewModel : ObservableObject
     private string _localTempFolder;
 
     [ObservableProperty]
+    private string _localPermanentFolder;
+
+    [ObservableProperty]
     private int _maxZoneAFiles;
 
     [ObservableProperty]
@@ -42,6 +45,7 @@ public partial class SettingsViewModel : ObservableObject
         _autoConnectOnStartup = settings.AutoConnectOnStartup;
         _integrateClipboard = settings.IntegrateClipboard;
         _localTempFolder = settings.LocalTempFolder;
+        _localPermanentFolder = settings.LocalPermanentFolder;
         _maxZoneAFiles = settings.MaxZoneAFiles;
     }
 
@@ -52,6 +56,7 @@ public partial class SettingsViewModel : ObservableObject
         _settings.AutoConnectOnStartup = AutoConnectOnStartup;
         _settings.IntegrateClipboard = IntegrateClipboard;
         _settings.LocalTempFolder = LocalTempFolder.Trim();
+        _settings.LocalPermanentFolder = LocalPermanentFolder.Trim();
         _settings.MaxZoneAFiles = Math.Max(1, MaxZoneAFiles);
 
         _settingsService.Save(_settings);

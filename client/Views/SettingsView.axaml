@@ -31,6 +31,11 @@
           <TextBox Grid.Column="1" Text="{Binding LocalTempFolder}"/>
           <Button Grid.Column="2" Content="Browse..." Click="OnBrowseTempFolderClick" Margin="8,0,0,0"/>
         </Grid>
+        <Grid ColumnDefinitions="170,*,Auto">
+          <TextBlock Grid.Column="0" Text="Local Permanent Folder:" VerticalAlignment="Center"/>
+          <TextBox Grid.Column="1" Text="{Binding LocalPermanentFolder}"/>
+          <Button Grid.Column="2" Content="Browse..." Click="OnBrowsePermanentFolderClick" Margin="8,0,0,0"/>
+        </Grid>
         <Grid ColumnDefinitions="170,*">
           <TextBlock Grid.Column="0" Text="Max Quick Files Kept:" VerticalAlignment="Center"/>
           <NumericUpDown Grid.Column="1" Value="{Binding MaxZoneAFiles}" Minimum="1" Maximum="100"/>

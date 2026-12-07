@@ -15,5 +15,9 @@ public class AppSettings
         Path.GetTempPath(),
         "tarantula");
 
+    public string LocalPermanentFolder { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        "Downloads");
+
     public int MaxZoneAFiles { get; set; } = 10;
 }

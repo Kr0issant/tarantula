@@ -33,4 +33,26 @@ public partial class SettingsView : UserControl
             }
         }
     }
+
+    private async void OnBrowsePermanentFolderClick(object? sender, RoutedEventArgs e)
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null || DataContext is not SettingsViewModel vm)
+            return;
+
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Select Local Permanent Folder",
+            AllowMultiple = false
+        });
+
+        if (folders.Count > 0)
+        {
+            var path = folders[0].TryGetLocalPath();
+            if (!string.IsNullOrEmpty(path))
+            {
+                vm.LocalPermanentFolder = path;
+            }
+        }
+    }
 }

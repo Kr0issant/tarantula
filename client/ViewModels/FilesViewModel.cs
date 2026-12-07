@@ -69,11 +69,15 @@ public partial class FilesViewModel : ObservableObject
         try
         {
             StatusMessage = $"Downloading '{file.FileName}'...";
+            var targetFolder = file.IsPermanent
+                ? _settings.LocalPermanentFolder
+                : _settings.LocalTempFolder;
+
             var savedPath = await _fileTransferService.DownloadFileAsync(
                 _settings.HubUrl,
                 file.Id,
                 file.FileName,
-                _settings.LocalTempFolder);
+                targetFolder);
 
             file.IsDownloaded = true;
             file.LocalPath = savedPath;
