@@ -3,17 +3,18 @@
              x:Class="client.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
-    <!-- Surface & Color Tokens -->
-    <Color x:Key="BgBaseColor">#0E1015</Color>
-    <Color x:Key="BgSidebarColor">#13161D</Color>
-    <Color x:Key="BgSurfaceColor">#181C24</Color>
-    <Color x:Key="BgElevatedColor">#1F2430</Color>
-    <Color x:Key="BgHoverColor">#262C3B</Color>
-    <Color x:Key="BorderSubtleColor">#262B38</Color>
-    <Color x:Key="AccentPrimaryColor">#3B82F6</Color>
-    <Color x:Key="AccentHoverColor">#2563EB</Color>
-    <Color x:Key="TextPrimaryColor">#EDF1F7</Color>
-    <Color x:Key="TextMutedColor">#8C96AA</Color>
+    <!-- Slate-Charcoal + Teal Surface Tokens -->
+    <Color x:Key="BgBaseColor">#161A1E</Color>
+    <Color x:Key="BgSidebarColor">#111418</Color>
+    <Color x:Key="BgSurfaceColor">#1C2126</Color>
+    <Color x:Key="BgElevatedColor">#242A31</Color>
+    <Color x:Key="BgHoverColor">#2C333C</Color>
+    <Color x:Key="BorderSubtleColor">#293038</Color>
+    <Color x:Key="BorderStrongColor">#38424D</Color>
+    <Color x:Key="AccentPrimaryColor">#0F9D8A</Color>
+    <Color x:Key="AccentHoverColor">#14B8A6</Color>
+    <Color x:Key="TextPrimaryColor">#EFF3F6</Color>
+    <Color x:Key="TextMutedColor">#909BA7</Color>
 
     <SolidColorBrush x:Key="BgBase" Color="{StaticResource BgBaseColor}"/>
     <SolidColorBrush x:Key="BgSidebar" Color="{StaticResource BgSidebarColor}"/>
@@ -21,6 +22,7 @@
     <SolidColorBrush x:Key="BgElevated" Color="{StaticResource BgElevatedColor}"/>
     <SolidColorBrush x:Key="BgHover" Color="{StaticResource BgHoverColor}"/>
     <SolidColorBrush x:Key="BorderSubtle" Color="{StaticResource BorderSubtleColor}"/>
+    <SolidColorBrush x:Key="BorderStrong" Color="{StaticResource BorderStrongColor}"/>
     <SolidColorBrush x:Key="AccentPrimary" Color="{StaticResource AccentPrimaryColor}"/>
     <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
     <SolidColorBrush x:Key="TextPrimary" Color="{StaticResource TextPrimaryColor}"/>
@@ -49,13 +51,13 @@
     </Style>
 
     <Style Selector="TextBlock.h1">
-      <Setter Property="FontSize" Value="20"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
     </Style>
 
     <Style Selector="TextBlock.h2">
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="14"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
     </Style>
@@ -76,23 +78,25 @@
       <Setter Property="Background" Value="{StaticResource BgSurface}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="CornerRadius" Value="8"/>
       <Setter Property="Padding" Value="14"/>
     </Style>
 
     <Style Selector="Border.badge">
       <Setter Property="Background" Value="{StaticResource BgElevated}"/>
-      <Setter Property="CornerRadius" Value="5"/>
-      <Setter Property="Padding" Value="8,2"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="7,2"/>
     </Style>
 
     <Style Selector="Border.toast">
       <Setter Property="Background" Value="{StaticResource BgElevated}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="Padding" Value="14,10"/>
-      <Setter Property="BoxShadow" Value="0 8 24 0 #66000000"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="BoxShadow" Value="0 6 18 0 #55000000"/>
     </Style>
 
     <!-- Buttons -->
@@ -101,56 +105,66 @@
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="7"/>
-      <Setter Property="Padding" Value="13,7"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="12,6"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BgHover}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
     </Style>
     <Style Selector="Button:focus-visible">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentPrimary}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource TextPrimary}"/>
     </Style>
 
     <Style Selector="Button.primary">
       <Setter Property="Background" Value="{StaticResource AccentPrimary}"/>
       <Setter Property="BorderBrush" Value="{StaticResource AccentPrimary}"/>
       <Setter Property="Foreground" Value="#FFFFFF"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource AccentHover}"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
 
     <!-- Sidebar Navigation Buttons -->
     <Style Selector="Button.nav">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
-      <Setter Property="Padding" Value="12,9"/>
-      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
     </Style>
     <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+      <Setter Property="Background" Value="#1D1D22"/>
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
     </Style>
     <Style Selector="Button.nav.active">
       <Setter Property="Background" Value="{StaticResource BgElevated}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.nav.active PathIcon">
+      <Setter Property="Foreground" Value="#2DD4BF"/>
     </Style>
 
     <!-- TextBoxes -->
     <Style Selector="TextBox">
-      <Setter Property="Background" Value="#11141B"/>
+      <Setter Property="Background" Value="#111418"/>
       <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Padding" Value="10,7"/>
     </Style>
     <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentPrimary}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
     </Style>
   </Application.Styles>
 </Application>
