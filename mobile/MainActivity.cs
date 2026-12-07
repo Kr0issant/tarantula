@@ -145,31 +145,26 @@ public class MainActivity : AvaloniaMainActivity
     private static List<Android.Net.Uri> GetParcelableUriList(Intent intent, string key)
     {
         var result = new List<Android.Net.Uri>();
+        System.Collections.IList? list;
+
         if (OperatingSystem.IsAndroidVersionAtLeast(33))
         {
-            var list = intent.GetParcelableArrayListExtra(key, Java.Lang.Class.FromType(typeof(Android.Net.Uri)));
-            if (list is not null)
-            {
-                for (var i = 0; i < list.Size(); i++)
-                {
-                    if (list.Get(i) is Android.Net.Uri u)
-                        result.Add(u);
-                }
-            }
+            list = intent.GetParcelableArrayListExtra(key, Java.Lang.Class.FromType(typeof(Android.Net.Uri)));
         }
         else
         {
 #pragma warning disable CA1422
-            var list = intent.GetParcelableArrayListExtra(key);
-            if (list is not null)
-            {
-                for (var i = 0; i < list.Size(); i++)
-                {
-                    if (list.Get(i) is Android.Net.Uri u)
-                        result.Add(u);
-                }
-            }
+            list = intent.GetParcelableArrayListExtra(key);
 #pragma warning restore CA1422
+        }
+
+        if (list is not null)
+        {
+            foreach (var item in list)
+            {
+                if (item is Android.Net.Uri u)
+                    result.Add(u);
+            }
         }
 
         return result;
