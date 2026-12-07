@@ -13,9 +13,12 @@
       <StackPanel Spacing="10">
         <Grid ColumnDefinitions="*,Auto,Auto">
           <TextBox Grid.Column="0"
-                   Watermark="Type or paste text to sync to hub..."
+                   Watermark="Type or paste text to sync to hub... (Enter to send, Shift+Enter for newline)"
                    Text="{Binding TextInput}"
-                   AcceptsReturn="False"/>
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   MaxHeight="100"
+                   KeyDown="OnTextInputKeyDown"/>
           <Button Grid.Column="1"
                   Classes="primary"
                   Content="Send Text"
@@ -52,10 +55,15 @@
                       <TextBlock Text="{Binding FormattedSize}" Classes="muted" VerticalAlignment="Center"/>
                     </StackPanel>
                     <CheckBox Grid.Column="1"
+                              Content="Quickie"
+                              IsChecked="{Binding IsQuickie}"
+                              IsEnabled="{Binding CanBeQuickie}"
+                              Margin="8,0"/>
+                    <CheckBox Grid.Column="2"
                               Content="Keep Permanently"
                               IsChecked="{Binding KeepPermanently}"
                               Margin="8,0"/>
-                    <Button Grid.Column="2"
+                    <Button Grid.Column="3"
                             Content="Remove"
                             Command="{Binding $parent[UserControl].((vm:FeedViewModel)DataContext).RemoveStagedFileCommand}"
                             CommandParameter="{Binding}"

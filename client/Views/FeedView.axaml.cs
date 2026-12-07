@@ -67,6 +67,18 @@ public partial class FeedView : UserControl
         e.Handled = true;
     }
 
+    private async void OnTextInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            if (DataContext is FeedViewModel vm)
+            {
+                e.Handled = true;
+                await vm.SendTextCommand.ExecuteAsync(null);
+            }
+        }
+    }
+
     private async void OnCopyTextClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string text })

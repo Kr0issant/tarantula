@@ -103,6 +103,22 @@ public partial class FeedViewModel : ObservableObject
         TextInput = string.Empty;
     }
 
+    public async Task SyncFromClipboardAsync(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        await _signalRService.SendTextAsync(text);
+
+        AddHistoryItem(new ClipboardItem
+        {
+            Kind = FeedItemKind.Text,
+            TextContent = text,
+            SenderNickname = _settings.DeviceNickname,
+            Timestamp = DateTimeOffset.Now
+        });
+    }
+
     public void AddStagedFile(string localPath)
     {
         if (StagedFiles.Any(f => string.Equals(f.LocalPath, localPath, StringComparison.OrdinalIgnoreCase)))
@@ -132,7 +148,7 @@ public partial class FeedViewModel : ObservableObject
         {
             try
             {
-                var isQuickie = !file.KeepPermanently;
+                var isQuickie = file.IsQuickie;
                 await _fileTransferService.UploadFileAsync(
                     _settings.HubUrl,
                     file.LocalPath,
