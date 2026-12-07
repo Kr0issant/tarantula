@@ -59,9 +59,10 @@
       </Grid>
 
       <!-- Empty State -->
-      <Border Classes="card"
+      <Border DockPanel.Dock="Top"
+              Classes="card"
               IsVisible="{Binding HasNoFiles}"
-              VerticalAlignment="Top"
+              HorizontalAlignment="Stretch"
               Padding="28">
         <StackPanel HorizontalAlignment="Center" Spacing="6">
           <TextBlock Text="No files found" FontWeight="SemiBold" HorizontalAlignment="Center"/>
