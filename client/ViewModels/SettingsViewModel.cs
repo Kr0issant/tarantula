@@ -61,6 +61,7 @@ public partial class SettingsViewModel : ObservableObject
 
         _settingsService.Save(_settings);
         _mainVm.Devices.HubUrlInput = _settings.HubUrl;
+        _mainVm.NotifySettingsChanged();
         SavedMessage = "Settings saved.";
     }
 }

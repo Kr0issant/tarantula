@@ -102,6 +102,11 @@ public partial class MainWindowViewModel : ObservableObject
         Devices.RefreshSelfDevice();
     }
 
+    public void NotifySettingsChanged()
+    {
+        OnPropertyChanged(nameof(Settings));
+    }
+
     private void OnConnectionStatusChanged(ConnectionStatus status)
     {
         switch (status)
