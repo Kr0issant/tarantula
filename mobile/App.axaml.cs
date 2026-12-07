@@ -8,7 +8,7 @@ using mobile.Views;
 
 namespace mobile;
 
-public partial class App : Application
+public partial class App : Avalonia.Application
 {
     public MainWindowViewModel? MainVm { get; private set; }
 
