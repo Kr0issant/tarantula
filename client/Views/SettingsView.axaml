@@ -16,33 +16,11 @@
         <CheckBox Content="Auto-connect on startup" IsChecked="{Binding AutoConnectOnStartup}"/>
       </StackPanel>
 
-      <!-- Clipboard & Hotkeys -->
+      <!-- Clipboard -->
       <StackPanel Spacing="8">
-        <TextBlock Text="Clipboard &amp; Hotkeys" FontWeight="SemiBold" FontSize="15"/>
-        <Grid ColumnDefinitions="170,*,Auto">
-          <TextBlock Grid.Column="0" Text="Global Copy Hotkey:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1"
-                   x:Name="CopyHotkeyBox"
-                   Text="{Binding CopyHotkey}"
-                   IsReadOnly="True"
-                   Watermark="Click and press shortcut..."
-                   GotFocus="OnHotkeyBoxGotFocus"
-                   LostFocus="OnHotkeyBoxLostFocus"
-                   KeyDown="OnCopyHotkeyKeyDown"/>
-          <Button Grid.Column="2" Content="Clear" Click="OnClearCopyHotkey" Margin="8,0,0,0"/>
-        </Grid>
-        <Grid ColumnDefinitions="170,*,Auto">
-          <TextBlock Grid.Column="0" Text="Global Paste Hotkey:" VerticalAlignment="Center"/>
-          <TextBox Grid.Column="1"
-                   x:Name="PasteHotkeyBox"
-                   Text="{Binding PasteHotkey}"
-                   IsReadOnly="True"
-                   Watermark="Click and press shortcut..."
-                   GotFocus="OnHotkeyBoxGotFocus"
-                   LostFocus="OnHotkeyBoxLostFocus"
-                   KeyDown="OnPasteHotkeyKeyDown"/>
-          <Button Grid.Column="2" Content="Clear" Click="OnClearPasteHotkey" Margin="8,0,0,0"/>
-        </Grid>
+        <TextBlock Text="Clipboard" FontWeight="SemiBold" FontSize="15"/>
+        <CheckBox Content="Integrate with system clipboard (auto-sync new copies)"
+                  IsChecked="{Binding IntegrateClipboard}"/>
       </StackPanel>
 
       <!-- Storage -->

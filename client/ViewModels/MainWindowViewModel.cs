@@ -33,6 +33,8 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string? _statusBannerMessage;
 
+    public event Action<string>? RemoteTextForClipboard;
+
     public FeedViewModel Feed { get; }
     public FilesViewModel Files { get; }
     public DevicesViewModel Devices { get; }
@@ -41,8 +43,7 @@ public partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(
         SettingsService settingsService,
         SignalRService signalRService,
-        FileTransferService fileTransferService,
-        IHotkeyService hotkeyService)
+        FileTransferService fileTransferService)
     {
         _settingsService = settingsService;
         _signalRService = signalRService;
@@ -67,6 +68,15 @@ public partial class MainWindowViewModel : ObservableObject
                     _settingsService.Save(Settings);
                     OnPropertyChanged(nameof(Settings));
                     Devices.RefreshSelfDevice();
+                }
+            });
+
+        _signalRService.TextReceived += entry =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (Settings.IntegrateClipboard)
+                {
+                    RemoteTextForClipboard?.Invoke(entry.Text);
                 }
             });
 

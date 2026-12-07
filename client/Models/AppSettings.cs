@@ -9,13 +9,11 @@ public class AppSettings
     public string DeviceNickname { get; set; } = Environment.MachineName;
     public bool AutoConnectOnStartup { get; set; } = false;
 
-    public string CopyHotkey { get; set; } = "Ctrl+Shift+C";
-    public string PasteHotkey { get; set; } = "Ctrl+Shift+V";
+    public bool IntegrateClipboard { get; set; } = false;
 
     public string LocalTempFolder { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Tarantula",
-        "Temp");
+        Path.GetTempPath(),
+        "tarantula");
 
     public int MaxZoneAFiles { get; set; } = 10;
 }

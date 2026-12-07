@@ -21,13 +21,11 @@ public partial class App : Application
             var settingsService = new SettingsService();
             var signalRService = new SignalRService();
             var fileTransferService = new FileTransferService();
-            var hotkeyService = new HotkeyService();
 
             var mainVm = new MainWindowViewModel(
                 settingsService,
                 signalRService,
-                fileTransferService,
-                hotkeyService);
+                fileTransferService);
 
             desktop.MainWindow = new MainWindow
             {

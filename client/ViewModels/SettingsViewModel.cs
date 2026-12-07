@@ -18,10 +18,7 @@ public partial class SettingsViewModel : ObservableObject
     private bool _autoConnectOnStartup;
 
     [ObservableProperty]
-    private string _copyHotkey;
-
-    [ObservableProperty]
-    private string _pasteHotkey;
+    private bool _integrateClipboard;
 
     [ObservableProperty]
     private string _localTempFolder;
@@ -43,8 +40,7 @@ public partial class SettingsViewModel : ObservableObject
 
         _hubUrl = settings.HubUrl;
         _autoConnectOnStartup = settings.AutoConnectOnStartup;
-        _copyHotkey = settings.CopyHotkey;
-        _pasteHotkey = settings.PasteHotkey;
+        _integrateClipboard = settings.IntegrateClipboard;
         _localTempFolder = settings.LocalTempFolder;
         _maxZoneAFiles = settings.MaxZoneAFiles;
     }
@@ -54,8 +50,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         _settings.HubUrl = HubUrl.Trim();
         _settings.AutoConnectOnStartup = AutoConnectOnStartup;
-        _settings.CopyHotkey = CopyHotkey.Trim();
-        _settings.PasteHotkey = PasteHotkey.Trim();
+        _settings.IntegrateClipboard = IntegrateClipboard;
         _settings.LocalTempFolder = LocalTempFolder.Trim();
         _settings.MaxZoneAFiles = Math.Max(1, MaxZoneAFiles);
 
