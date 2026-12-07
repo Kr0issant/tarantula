@@ -13,16 +13,22 @@ public partial class FeedView : UserControl
     {
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
         TextInputBox.AddHandler(KeyDownEvent, OnTextInputKeyDown, RoutingStrategies.Tunnel);
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
-            ? DragDropEffects.Copy
-            : DragDropEffects.None;
+        var hasFiles = e.DataTransfer.Contains(DataFormat.File);
+        e.DragEffects = hasFiles ? DragDropEffects.Copy : DragDropEffects.None;
+        DropOverlay.IsVisible = hasFiles;
         e.Handled = true;
+    }
+
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        DropOverlay.IsVisible = false;
     }
 
     private async void OnPickFileClick(object? sender, RoutedEventArgs e)
@@ -49,6 +55,8 @@ public partial class FeedView : UserControl
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
+        DropOverlay.IsVisible = false;
+
         if (DataContext is not FeedViewModel vm)
             return;
 

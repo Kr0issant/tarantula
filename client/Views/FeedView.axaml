@@ -5,7 +5,8 @@
              x:Class="client.Views.FeedView"
              x:DataType="vm:FeedViewModel">
 
-  <DockPanel Margin="12" Background="Transparent" DragDrop.AllowDrop="True">
+  <Grid Background="Transparent" DragDrop.AllowDrop="True">
+    <DockPanel Margin="12">
     <!-- Quick Send / Drop Zone -->
     <Border DockPanel.Dock="Top"
             Classes="card"
@@ -120,4 +121,25 @@
       </ItemsControl>
     </ScrollViewer>
   </DockPanel>
+
+    <!-- Translucent Drag & Drop Overlay -->
+    <Border x:Name="DropOverlay"
+            IsVisible="False"
+            IsHitTestVisible="False"
+            Background="#CC131824"
+            BorderBrush="#3B82F6"
+            BorderThickness="2"
+            CornerRadius="12"
+            Margin="12">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+        <TextBlock Text="Drop files here"
+                   FontSize="22"
+                   FontWeight="SemiBold"
+                   HorizontalAlignment="Center"/>
+        <TextBlock Text="Files will be staged for upload"
+                   Classes="muted"
+                   HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+  </Grid>
 </UserControl>
