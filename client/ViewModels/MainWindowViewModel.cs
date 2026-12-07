@@ -16,6 +16,12 @@ public partial class MainWindowViewModel : ObservableObject
     private AppSettings _settings;
 
     [ObservableProperty]
+    private string _hubUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _deviceNickname = string.Empty;
+
+    [ObservableProperty]
     private string _connectionStatusText = "Disconnected";
 
     [ObservableProperty]
@@ -41,6 +47,8 @@ public partial class MainWindowViewModel : ObservableObject
         _settingsService = settingsService;
         _signalRService = signalRService;
         _settings = _settingsService.Load();
+        _hubUrl = _settings.HubUrl;
+        _deviceNickname = _settings.DeviceNickname;
 
         Feed = new FeedViewModel(signalRService, fileTransferService, _settings);
         Files = new FilesViewModel(signalRService, fileTransferService, _settings);
@@ -89,22 +97,23 @@ public partial class MainWindowViewModel : ObservableObject
     public async Task ConnectToHubAsync(string hubUrl)
     {
         Settings.HubUrl = hubUrl;
+        HubUrl = hubUrl;
         _settingsService.Save(Settings);
-        OnPropertyChanged(nameof(Settings));
         await _signalRService.ConnectAsync(hubUrl, Settings.DeviceId, Settings.DeviceNickname);
     }
 
     public void UpdateNickname(string nickname)
     {
         Settings.DeviceNickname = nickname;
+        DeviceNickname = nickname;
         _settingsService.Save(Settings);
-        OnPropertyChanged(nameof(Settings));
         Devices.RefreshSelfDevice();
     }
 
     public void NotifySettingsChanged()
     {
-        OnPropertyChanged(nameof(Settings));
+        HubUrl = Settings.HubUrl;
+        DeviceNickname = Settings.DeviceNickname;
     }
 
     private void OnConnectionStatusChanged(ConnectionStatus status)

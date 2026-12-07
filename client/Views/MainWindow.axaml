@@ -20,8 +20,8 @@
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="20,0" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Settings.HubUrl, StringFormat='Hub: {0}'}" Classes="muted"/>
-          <TextBlock Text="{Binding Settings.DeviceNickname, StringFormat='Device: {0}'}" Classes="muted"/>
+          <TextBlock Text="{Binding HubUrl, StringFormat='Hub: {0}'}" Classes="muted"/>
+          <TextBlock Text="{Binding DeviceNickname, StringFormat='Device: {0}'}" Classes="muted"/>
         </StackPanel>
 
         <Button Grid.Column="2"
