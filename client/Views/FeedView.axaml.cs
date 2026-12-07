@@ -14,6 +14,7 @@ public partial class FeedView : UserControl
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        TextInputBox.AddHandler(KeyDownEvent, OnTextInputKeyDown, RoutingStrategies.Tunnel);
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)

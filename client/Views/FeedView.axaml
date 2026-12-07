@@ -13,12 +13,12 @@
       <StackPanel Spacing="10">
         <Grid ColumnDefinitions="*,Auto,Auto">
           <TextBox Grid.Column="0"
+                   x:Name="TextInputBox"
                    Watermark="Type or paste text to sync to hub... (Enter to send, Shift+Enter for newline)"
                    Text="{Binding TextInput}"
                    AcceptsReturn="True"
                    TextWrapping="Wrap"
-                   MaxHeight="100"
-                   KeyDown="OnTextInputKeyDown"/>
+                   MaxHeight="100"/>
           <Button Grid.Column="1"
                   Classes="primary"
                   Content="Send Text"
