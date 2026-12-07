@@ -25,6 +25,7 @@ public record ServerFileMetadata(
 public class SignalRService : IAsyncDisposable
 {
     private HubConnection? _connection;
+    private CancellationTokenSource? _connectCts;
 
     public ConnectionStatus Status { get; private set; } = ConnectionStatus.Disconnected;
 
@@ -92,10 +93,17 @@ public class SignalRService : IAsyncDisposable
             return Task.CompletedTask;
         };
 
+        _connectCts = new CancellationTokenSource();
+        var ct = _connectCts.Token;
+
         try
         {
-            await _connection.StartAsync();
+            await _connection.StartAsync(ct);
             SetStatus(ConnectionStatus.Connected);
+        }
+        catch (OperationCanceledException)
+        {
+            SetStatus(ConnectionStatus.Disconnected);
         }
         catch (Exception ex)
         {
@@ -106,6 +114,10 @@ public class SignalRService : IAsyncDisposable
 
     public async Task DisconnectAsync()
     {
+        _connectCts?.Cancel();
+        _connectCts?.Dispose();
+        _connectCts = null;
+
         if (_connection is not null)
         {
             try

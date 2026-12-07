@@ -79,7 +79,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     public async Task ConnectOrDisconnectAsync()
     {
         StatusBannerMessage = null;
