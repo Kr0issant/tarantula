@@ -12,6 +12,15 @@ public enum ConnectionStatus
 
 public record ServerClipboardEntry(string SenderNickname, string Text, DateTime CreatedAt);
 public record ServerDeviceInfo(string? ConnectionId, string Nickname, DateTime LastActive);
+public record ServerFileMetadata(
+    string Id,
+    string FileName,
+    long SizeBytes,
+    string SenderNickname,
+    bool IsPermanent,
+    bool IsQuickie,
+    DateTime UploadedAt,
+    DateTime LastAccessedAt);
 
 public class SignalRService : IAsyncDisposable
 {
@@ -21,8 +30,10 @@ public class SignalRService : IAsyncDisposable
 
     public event Action<ConnectionStatus>? StatusChanged;
     public event Action<string>? DeviceIdAssigned;
-    public event Action<List<ServerClipboardEntry>>? ClipboardUpdated;
+    public event Action<List<ServerClipboardEntry>>? ClipboardHistoryReceived;
+    public event Action<ServerClipboardEntry>? TextReceived;
     public event Action<List<ServerDeviceInfo>>? DevicesUpdated;
+    public event Action<ServerFileMetadata>? FileMetadataReceived;
     public event Action<string>? ErrorOccurred;
 
     public async Task ConnectAsync(string hubUrl, string? deviceId = null, string? deviceNickname = null)
@@ -43,14 +54,24 @@ public class SignalRService : IAsyncDisposable
             DeviceIdAssigned?.Invoke(assignedId);
         });
 
-        _connection.On<List<ServerClipboardEntry>>("ClipboardUpdated", entries =>
+        _connection.On<List<ServerClipboardEntry>>("ClipboardHistory", entries =>
         {
-            ClipboardUpdated?.Invoke(entries);
+            ClipboardHistoryReceived?.Invoke(entries);
+        });
+
+        _connection.On<ServerClipboardEntry>("ReceiveText", entry =>
+        {
+            TextReceived?.Invoke(entry);
         });
 
         _connection.On<List<ServerDeviceInfo>>("DevicesUpdated", devices =>
         {
             DevicesUpdated?.Invoke(devices);
+        });
+
+        _connection.On<ServerFileMetadata>("ReceiveFileMetadata", metadata =>
+        {
+            FileMetadataReceived?.Invoke(metadata);
         });
 
         _connection.Reconnecting += _ =>
@@ -104,7 +125,7 @@ public class SignalRService : IAsyncDisposable
         }
     }
 
-    public async Task SendTextAsync(string deviceId, string text)
+    public async Task SendTextAsync(string text)
     {
         if (_connection is null || _connection.State != HubConnectionState.Connected)
         {
@@ -112,7 +133,7 @@ public class SignalRService : IAsyncDisposable
             return;
         }
 
-        await _connection.InvokeAsync("SyncText", deviceId, text);
+        await _connection.InvokeAsync("SyncText", text);
     }
 
     public async Task SetNicknameAsync(string nickname)

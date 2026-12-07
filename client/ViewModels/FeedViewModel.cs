@@ -33,7 +33,7 @@ public partial class FeedViewModel : ObservableObject
         _fileTransferService = fileTransferService;
         _settings = settings;
 
-        _signalRService.ClipboardUpdated += entries =>
+        _signalRService.ClipboardHistoryReceived += entries =>
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -57,6 +57,28 @@ public partial class FeedViewModel : ObservableObject
                 }
             });
         };
+
+        _signalRService.TextReceived += entry =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                AddHistoryItem(new ClipboardItem
+                {
+                    Kind = FeedItemKind.Text,
+                    TextContent = entry.Text,
+                    SenderNickname = entry.SenderNickname,
+                    Timestamp = new DateTimeOffset(DateTime.SpecifyKind(entry.CreatedAt, DateTimeKind.Utc))
+                });
+            });
+        };
+
+        _signalRService.FileMetadataReceived += metadata =>
+        {
+            if (metadata.IsQuickie)
+            {
+                _ = HandleIncomingQuickieAsync(metadata);
+            }
+        };
     }
 
     [RelayCommand]
@@ -68,7 +90,15 @@ public partial class FeedViewModel : ObservableObject
         var text = TextInput.Trim();
         InfoMessage = null;
 
-        await _signalRService.SendTextAsync(_settings.DeviceId ?? string.Empty, text);
+        await _signalRService.SendTextAsync(text);
+
+        AddHistoryItem(new ClipboardItem
+        {
+            Kind = FeedItemKind.Text,
+            TextContent = text,
+            SenderNickname = _settings.DeviceNickname,
+            Timestamp = DateTimeOffset.Now
+        });
 
         TextInput = string.Empty;
     }
@@ -96,23 +126,60 @@ public partial class FeedViewModel : ObservableObject
         if (StagedFiles.Count == 0)
             return;
 
+        InfoMessage = null;
+
         foreach (var file in StagedFiles.ToList())
         {
-            AddHistoryItem(new ClipboardItem
+            try
             {
-                Kind = FeedItemKind.ZoneAFile,
-                FileName = file.FileName,
-                FileSizeBytes = file.SizeBytes,
-                LocalFilePath = file.LocalPath,
-                SenderNickname = _settings.DeviceNickname,
-                FileStatus = file.KeepPermanently ? "Permanent (pending server)" : "Temp (pending server)",
-                Timestamp = DateTimeOffset.Now
-            });
+                var isQuickie = !file.KeepPermanently;
+                await _fileTransferService.UploadFileAsync(
+                    _settings.HubUrl,
+                    file.LocalPath,
+                    file.KeepPermanently,
+                    isQuickie,
+                    _settings.DeviceNickname);
+
+                StagedFiles.Remove(file);
+            }
+            catch (Exception ex)
+            {
+                InfoMessage = $"Upload failed for '{file.FileName}': {ex.Message}";
+            }
         }
 
-        StagedFiles.Clear();
         OnPropertyChanged(nameof(HasStagedFiles));
-        await Task.CompletedTask;
+    }
+
+    private async Task HandleIncomingQuickieAsync(ServerFileMetadata metadata)
+    {
+        try
+        {
+            var localPath = await _fileTransferService.DownloadFileAsync(
+                _settings.HubUrl,
+                metadata.Id,
+                metadata.FileName,
+                _settings.LocalTempFolder);
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                AddHistoryItem(new ClipboardItem
+                {
+                    Id = metadata.Id,
+                    Kind = FeedItemKind.ZoneAFile,
+                    FileName = metadata.FileName,
+                    FileSizeBytes = metadata.SizeBytes,
+                    LocalFilePath = localPath,
+                    SenderNickname = metadata.SenderNickname,
+                    FileStatus = "Auto-downloaded",
+                    Timestamp = new DateTimeOffset(DateTime.SpecifyKind(metadata.UploadedAt, DateTimeKind.Utc))
+                });
+            });
+        }
+        catch (Exception ex)
+        {
+            Dispatcher.UIThread.Post(() => InfoMessage = $"Auto-download failed for '{metadata.FileName}': {ex.Message}");
+        }
     }
 
     private void AddHistoryItem(ClipboardItem item)

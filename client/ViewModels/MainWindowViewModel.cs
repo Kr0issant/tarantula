@@ -43,7 +43,7 @@ public partial class MainWindowViewModel : ObservableObject
         _settings = _settingsService.Load();
 
         Feed = new FeedViewModel(signalRService, fileTransferService, _settings);
-        Files = new FilesViewModel(fileTransferService, _settings);
+        Files = new FilesViewModel(signalRService, fileTransferService, _settings);
         Devices = new DevicesViewModel(this, signalRService, _settings);
         SettingsVm = new SettingsViewModel(settingsService, _settings, this);
 
