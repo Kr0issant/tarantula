@@ -42,13 +42,19 @@ public partial class SettingsView : UserControl
             return null;
 
         var decoded = Uri.UnescapeDataString(uri.ToString());
-        const string marker = "/tree/primary:";
-        var idx = decoded.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-        if (idx >= 0)
+        foreach (var marker in new[] { "/document/primary:", "/tree/primary:" })
         {
-            var rel = decoded[(idx + marker.Length)..].TrimStart('/');
-            var root = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
-            return string.IsNullOrEmpty(rel) ? root : Path.Combine(root, rel);
+            var idx = decoded.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                var rel = decoded[(idx + marker.Length)..].TrimStart('/');
+                var slashIdx = rel.IndexOf("/document/", StringComparison.OrdinalIgnoreCase);
+                if (slashIdx >= 0)
+                    rel = rel[..slashIdx];
+
+                var root = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
+                return string.IsNullOrEmpty(rel) ? root : Path.Combine(root, rel);
+            }
         }
 
         return null;
