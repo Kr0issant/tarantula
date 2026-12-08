@@ -27,12 +27,31 @@ public partial class SettingsView : UserControl
 
         if (folders.Count > 0)
         {
-            var path = folders[0].TryGetLocalPath();
+            var folder = folders[0];
+            var path = folder.TryGetLocalPath() ?? TryResolveAndroidTreePath(folder.Path);
             if (!string.IsNullOrEmpty(path))
             {
                 vm.LocalPermanentFolder = path;
             }
         }
+    }
+
+    private static string? TryResolveAndroidTreePath(Uri? uri)
+    {
+        if (uri is null)
+            return null;
+
+        var decoded = Uri.UnescapeDataString(uri.ToString());
+        const string marker = "/tree/primary:";
+        var idx = decoded.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        if (idx >= 0)
+        {
+            var rel = decoded[(idx + marker.Length)..].TrimStart('/');
+            var root = Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0";
+            return string.IsNullOrEmpty(rel) ? root : Path.Combine(root, rel);
+        }
+
+        return null;
     }
 
     private void OnSaveClicked(object? sender, RoutedEventArgs e)
