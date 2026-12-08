@@ -6,7 +6,7 @@
         x:Class="client.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Tarantula"
-        Icon="avares://client/Assets/tarantula.png"
+        Icon="avares://tarantula/Assets/tarantula.png"
         Width="960"
         Height="660"
         MinWidth="740"

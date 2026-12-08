@@ -72,7 +72,7 @@ public partial class App : Application
         menu.Add(new NativeMenuItemSeparator());
         menu.Add(quitItem);
 
-        using var iconStream = AssetLoader.Open(new Uri("avares://client/Assets/tarantula.png"));
+        using var iconStream = AssetLoader.Open(new Uri("avares://tarantula/Assets/tarantula.png"));
 
         _trayIcon = new TrayIcon
         {
