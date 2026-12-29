@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report a bug or crash in Tarantula (server, desktop client, or Android app)
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Server (Linux / Windows)
+        - Desktop Client (Windows)
+        - Desktop Client (Linux)
+        - Mobile App (Android)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / Commit
+      placeholder: e.g., v0.1.0 or commit hash
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start server on ...
+        2. Open client and ...
+        3. Observe error
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Error Output
+      description: Paste relevant console output, journalctl logs, or adb logcat output.
+      render: shell

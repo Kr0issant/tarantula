@@ -1,5 +1,9 @@
 # Tarantula 🕷️
 
+[![CI](https://github.com/Kr0issant/tarantula/actions/workflows/ci.yml/badge.svg)](https://github.com/Kr0issant/tarantula/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Kr0issant/tarantula?include_prereleases)](https://github.com/Kr0issant/tarantula/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
+
 A self-hosted clipboard and file-sharing tool for your devices over LAN or Tailscale.
 
 One machine runs the hub server, and your other devices connect to it to share text snippets, quick files, and larger temporary or permanent files without relying on third-party cloud storage.
@@ -62,4 +66,8 @@ dotnet run
 
 ## Documentation
 
-For technical details on the server endpoints, SignalR events, and client structure, see [docs/README.md](docs/README.md).
+For technical details on the server endpoints, SignalR events, client/mobile structure, and CI/CD, see [docs/README.md](docs/README.md).
+
+## Contributing & License
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching (`main` / `dev`), commit conventions, and PR guidelines. Licensed under the [MIT License](LICENSE).

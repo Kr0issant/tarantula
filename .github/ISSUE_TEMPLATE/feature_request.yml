@@ -1,0 +1,31 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Tarantula
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target Component
+      options:
+        - Server
+        - Desktop Client
+        - Mobile App (Android)
+        - Cross-platform / All
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem does this solve or what workflow would it improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you'd expect this feature to work.
+    validations:
+      required: true
