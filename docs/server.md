@@ -21,6 +21,12 @@ ASP.NET Core application hosting the SignalR hub, HTTP file endpoints, and backg
 - `GET /tarantula/files/?page=1&pageSize=20` — Returns paged file metadata (`Page`, `PageSize`, `TotalCount`, `Items`).
 - `GET /tarantula/files/{id:guid}` — Streams file content with range processing enabled.
 
+## Configuration & Updates (`ServerConfig`, `UpdateService`)
+- Loads or creates `server-config.json` (`~/.config/Tarantula/server-config.json` on Linux, `%AppData%\Tarantula\server-config.json` on Windows, or `--config <path>` / `TARANTULA_CONFIG`).
+- Defaults `ListenUrl` to `http://0.0.0.0:5168` unless `ASPNETCORE_URLS` or `--urls` is set.
+- `GET /tarantula/version` exposes current version and latest update check status.
+- Supports `--version`, `--check-update`, `--update`, and optional periodic background update checks / auto-updates via `UpdateCheckBackgroundService`.
+
 ## Background Cleanup (`CleanupService`)
 - Periodically evicts temporary files using LRU when total temp storage exceeds `ServerConfig.MAX_TEMP_STORAGE_BYTES`.
 - Removes expired disconnected devices based on `ServerConfig.DEVICE_TIMEOUT_MINUTES`.

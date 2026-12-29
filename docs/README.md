@@ -6,6 +6,7 @@ Tarantula is a cross-platform local/LAN/Tailscale clipboard and file-sharing app
 - [Server Architecture & API](server.md)
 - [Client Architecture & UI](client.md)
 - [Mobile Architecture & Android](mobile.md)
+- [CI/CD & Releases](cicd.md)
 
 ## High-Level Flow
 1. **Control & Real-Time Events (SignalR)** — Device registration, nicknames, text clipboard history, and file metadata broadcasts go over `TarantulaHub`.
