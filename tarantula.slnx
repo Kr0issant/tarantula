@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="core/Tarantula.Core.csproj" />
+  <Project Path="client/client.csproj" />
+  <Project Path="server/server.csproj" />
+  <Project Path="tests/Tarantula.Core.Tests/Tarantula.Core.Tests.csproj" />
+  <Project Path="tests/Tarantula.Server.Tests/Tarantula.Server.Tests.csproj" />
+</Solution>

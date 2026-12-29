@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>Tarantula</Authors>
+    <Product>Tarantula</Product>
+    <RepositoryUrl>https://github.com/Kr0issant/tarantula</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>

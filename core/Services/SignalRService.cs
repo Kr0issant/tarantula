@@ -156,7 +156,7 @@ public class SignalRService : IAsyncDisposable
         await _connection.InvokeAsync("SetNickname", nickname);
     }
 
-    private static string BuildHubUrl(string hubUrl, string? deviceId, string? deviceNickname)
+    public static string BuildHubUrl(string hubUrl, string? deviceId, string? deviceNickname)
     {
         var baseUrl = hubUrl.Trim().TrimEnd('/');
         if (!baseUrl.EndsWith("/tarantula", StringComparison.OrdinalIgnoreCase))
