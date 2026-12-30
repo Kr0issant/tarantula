@@ -103,33 +103,46 @@ public class MainActivity : AvaloniaMainActivity
             var uri = GetParcelableUri(intent, Intent.ExtraStream);
             if (uri is not null)
             {
-                var path = CopyContentUriToCache(uri);
-                if (!string.IsNullOrEmpty(path))
-                {
-                    vm.Feed.AddStagedFile(path);
-                    vm.SelectedTabIndex = 0;
-                }
+                _ = StageSharedUrisAsync(vm, [uri]);
             }
         }
         else if (intent.Action == Intent.ActionSendMultiple)
         {
             var uris = GetParcelableUriList(intent, Intent.ExtraStream);
-            var added = false;
+            if (uris.Count > 0)
+            {
+                _ = StageSharedUrisAsync(vm, uris);
+            }
+        }
+    }
+
+    private async Task StageSharedUrisAsync(client.ViewModels.MainWindowViewModel vm, List<Android.Net.Uri> uris)
+    {
+        var paths = await Task.Run(() =>
+        {
+            var result = new List<string>();
             foreach (var uri in uris)
             {
                 var path = CopyContentUriToCache(uri);
                 if (!string.IsNullOrEmpty(path))
                 {
-                    vm.Feed.AddStagedFile(path);
-                    added = true;
+                    result.Add(path);
                 }
             }
+            return result;
+        });
 
-            if (added)
+        if (paths.Count == 0)
+            return;
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var path in paths)
             {
-                vm.SelectedTabIndex = 0;
+                vm.Feed.AddStagedFile(path);
             }
-        }
+            vm.SelectedTabIndex = 0;
+        });
     }
 
     private static Android.Net.Uri? GetParcelableUri(Intent intent, string key)
@@ -175,7 +188,8 @@ public class MainActivity : AvaloniaMainActivity
     {
         try
         {
-            var fileName = ResolveDisplayName(uri) ?? $"shared_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+            var rawName = ResolveDisplayName(uri) ?? $"shared_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+            var fileName = client.Services.FileTransferService.SanitizeFileName(rawName);
             var cacheDir = Path.Combine(Path.GetTempPath(), "tarantula_shared");
             Directory.CreateDirectory(cacheDir);
             var destPath = Path.Combine(cacheDir, fileName);

@@ -10,6 +10,7 @@ namespace mobile.Views;
 public partial class MainView : UserControl
 {
     private string? _lastSeenClipboardText;
+    private bool _eventsWired;
 
     public MainView()
     {
@@ -30,29 +31,53 @@ public partial class MainView : UserControl
                 vm.Settings.ShowBackgroundNotification);
         }
 
-        vm.RemoteTextForClipboard += async text =>
+        if (_eventsWired)
+            return;
+
+        _eventsWired = true;
+
+        vm.Feed.LocalTextCopied += text =>
         {
             _lastSeenClipboardText = text;
-            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-            if (clipboard is not null)
+        };
+
+        vm.RemoteTextForClipboard += async text =>
+        {
+            try
             {
-                await clipboard.SetTextAsync(text);
+                _lastSeenClipboardText = text;
+                var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+                if (clipboard is not null)
+                {
+                    await clipboard.SetTextAsync(text);
+                }
+            }
+            catch
+            {
+                // Ignore transient clipboard write failures.
             }
         };
 
         vm.Feed.RemoteFileForClipboard += async localPath =>
         {
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel?.Clipboard is null)
-                return;
+            try
+            {
+                var topLevel = TopLevel.GetTopLevel(this);
+                if (topLevel?.Clipboard is null)
+                    return;
 
-            var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(localPath);
-            if (storageFile is null)
-                return;
+                var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(localPath);
+                if (storageFile is null)
+                    return;
 
-            var data = new DataTransfer();
-            data.Add(DataTransferItem.CreateFile(storageFile));
-            await topLevel.Clipboard.SetDataAsync(data);
+                var data = new DataTransfer();
+                data.Add(DataTransferItem.CreateFile(storageFile));
+                await topLevel.Clipboard.SetDataAsync(data);
+            }
+            catch
+            {
+                // Ignore transient clipboard write failures.
+            }
         };
     }
 

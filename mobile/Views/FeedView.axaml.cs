@@ -43,7 +43,8 @@ public partial class FeedView : UserControl
 
         var cacheDir = Path.Combine(Path.GetTempPath(), "tarantula_picked");
         Directory.CreateDirectory(cacheDir);
-        var destPath = Path.Combine(cacheDir, file.Name);
+        var safeName = client.Services.FileTransferService.SanitizeFileName(file.Name);
+        var destPath = Path.Combine(cacheDir, safeName);
 
         await using var src = await file.OpenReadAsync();
         await using var dst = File.Create(destPath);
@@ -77,7 +78,7 @@ public partial class FeedView : UserControl
                 await clipboard.SetTextAsync(text);
                 if (DataContext is FeedViewModel vm)
                 {
-                    vm.NotifyCopied("text");
+                    vm.NotifyCopied("text", text);
                 }
             }
         }
