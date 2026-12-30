@@ -1,3 +1,4 @@
+using System.Text.Json;
 using client.Models;
 using client.Services;
 using Xunit;
@@ -13,6 +14,52 @@ public class CoreUnitTests
     public void BuildHubUrl_NormalizesPathAndQueryParams(string raw, string? id, string? nick, string expected)
     {
         Assert.Equal(expected, SignalRService.BuildHubUrl(raw, id, nick));
+    }
+
+    [Theory]
+    [InlineData("http://127.0.0.1:5168", "http://127.0.0.1:5168")]
+    [InlineData("http://127.0.0.1:5168/tarantula", "http://127.0.0.1:5168")]
+    [InlineData("https://example.com/clip/tarantula/", "https://example.com/clip")]
+    public void FileTransferService_GetBaseUrl_PreservesPathPrefixAndStripsHubSegment(string input, string expected)
+    {
+        Assert.Equal(expected, FileTransferService.GetBaseUrl(input));
+    }
+
+    [Theory]
+    [InlineData("../../secret.txt", "secret.txt")]
+    [InlineData(@"..\..\secret.txt", "secret.txt")]
+    public void FileTransferService_SanitizeFileName_StripsTraversal(string input, string expected)
+    {
+        Assert.Equal(expected, FileTransferService.SanitizeFileName(input));
+    }
+
+    [Fact]
+    public void ServerDeviceInfo_DeserializesServerPayload()
+    {
+        const string json = """
+            {"deviceId":"dev-123","nickname":"Workstation","isConnected":true,"lastActive":"2026-12-30T10:00:00Z"}
+            """;
+
+        var dto = JsonSerializer.Deserialize<ServerDeviceInfo>(
+            json,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        Assert.NotNull(dto);
+        Assert.Equal("dev-123", dto.DeviceId);
+        Assert.Equal("Workstation", dto.Nickname);
+        Assert.True(dto.IsConnected);
+    }
+
+    [Fact]
+    public void TransferItem_CancelAndDispose_AreIdempotent()
+    {
+        var item = new TransferItem("sample.bin", TransferDirection.Download, 1024);
+        item.Cancel();
+        Assert.True(item.CancellationSource.IsCancellationRequested);
+
+        item.DisposeCancellationSource();
+        item.DisposeCancellationSource();
+        item.Cancel();
     }
 
     [Theory]

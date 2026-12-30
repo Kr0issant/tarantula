@@ -36,4 +36,17 @@ public class DeviceRegistryTests
         Assert.Null(device.ConnectionId);
         Assert.False(registry.TryGetByConnectionId("conn-1", out _, out _));
     }
+
+    [Fact]
+    public void MarkDisconnected_StaleConnectionId_DoesNotClearNewConnection()
+    {
+        var registry = new DeviceRegistry();
+        var id = registry.RegisterOrReconnect(null, "conn-old", "Laptop");
+        registry.RegisterOrReconnect(id, "conn-new", "Laptop");
+
+        registry.MarkDisconnected("conn-old");
+
+        Assert.True(registry.TryGetDevice(id, out var device));
+        Assert.Equal("conn-new", device!.ConnectionId);
+    }
 }
