@@ -44,10 +44,13 @@ public static class ShellHelper
 
                 if (!string.IsNullOrEmpty(dir))
                 {
-                    Process.Start(new ProcessStartInfo("xdg-open", dir)
+                    var opener = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "open" : "xdg-open";
+                    var psi = new ProcessStartInfo(opener)
                     {
-                        UseShellExecute = true
-                    });
+                        UseShellExecute = false
+                    };
+                    psi.ArgumentList.Add(dir);
+                    Process.Start(psi);
                 }
             }
         }
