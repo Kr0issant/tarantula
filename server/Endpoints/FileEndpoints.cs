@@ -73,7 +73,7 @@ public static class FileEndpoints
                 ? hub.Clients.All
                 : hub.Clients.AllExcept(connectionId);
 
-            await targets.SendAsync("ReceiveFileMetadata", metadata, ct);
+            await targets.SendAsync("ReceiveFileMetadata", metadata, CancellationToken.None);
             return Results.Ok(metadata);
         }
         catch (IOException ex)

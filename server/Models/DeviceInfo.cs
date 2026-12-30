@@ -2,34 +2,72 @@ namespace Models;
 
 public class DeviceInfo
 {
-    public string? ConnectionId { get; private set; }
-    public string Nickname { get; private set; }
-    public DateTime LastActive { get; private set; }
+    private readonly Lock _lock = new();
+    private string? _connectionId;
+    private string _nickname;
+    private DateTime _lastActive;
+
+    public string? ConnectionId
+    {
+        get { lock (_lock) { return _connectionId; } }
+    }
+
+    public string Nickname
+    {
+        get { lock (_lock) { return _nickname; } }
+    }
+
+    public DateTime LastActive
+    {
+        get { lock (_lock) { return _lastActive; } }
+    }
 
     public DeviceInfo(string connectionId, string? nickname)
     {
-        ConnectionId = connectionId;
-        Nickname = string.IsNullOrWhiteSpace(nickname) ? "Guest" : nickname;
-        LastActive = DateTime.UtcNow;
+        _connectionId = connectionId;
+        _nickname = string.IsNullOrWhiteSpace(nickname) ? "Guest" : nickname;
+        _lastActive = DateTime.UtcNow;
     }
 
     public void UpdateConnectionId(string? newConnectionId)
     {
-        ConnectionId = newConnectionId;
-        LastActive = DateTime.UtcNow;
+        lock (_lock)
+        {
+            _connectionId = newConnectionId;
+            _lastActive = DateTime.UtcNow;
+        }
+    }
+
+    public bool TryClearConnectionId(string expectedConnectionId)
+    {
+        lock (_lock)
+        {
+            if (_connectionId != expectedConnectionId)
+                return false;
+
+            _connectionId = null;
+            _lastActive = DateTime.UtcNow;
+            return true;
+        }
     }
 
     public void ChangeNickname(string nickname)
     {
-        if (!string.IsNullOrWhiteSpace(nickname))
+        if (string.IsNullOrWhiteSpace(nickname))
+            return;
+
+        lock (_lock)
         {
-            Nickname = nickname;
-            LastActive = DateTime.UtcNow;
+            _nickname = nickname;
+            _lastActive = DateTime.UtcNow;
         }
     }
 
     public bool IsValid()
     {
-        return ConnectionId is not null || (DateTime.UtcNow - LastActive).TotalMinutes < ServerConfig.DEVICE_TIMEOUT_MINUTES;
+        lock (_lock)
+        {
+            return _connectionId is not null || (DateTime.UtcNow - _lastActive).TotalMinutes < ServerConfig.DEVICE_TIMEOUT_MINUTES;
+        }
     }
 }

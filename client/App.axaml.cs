@@ -41,6 +41,14 @@ public partial class App : Application
             };
 
             desktop.MainWindow = mainWindow;
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                _trayIcon?.Dispose();
+                _ = Task.Run(async () =>
+                {
+                    try { await signalRService.DisposeAsync(); } catch { }
+                });
+            };
             SetupTrayIcon(desktop, mainWindow, mainVm);
         }
 

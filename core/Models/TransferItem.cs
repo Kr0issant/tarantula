@@ -18,11 +18,35 @@ public enum TransferStatus
 
 public partial class TransferItem : ObservableObject
 {
+    private int _ctsDisposed;
     public string Id { get; } = Guid.NewGuid().ToString("N");
     public string FileName { get; }
     public TransferDirection Direction { get; }
     public DateTimeOffset StartedAt { get; } = DateTimeOffset.Now;
     public CancellationTokenSource CancellationSource { get; } = new();
+
+    public void Cancel()
+    {
+        if (Volatile.Read(ref _ctsDisposed) != 0)
+            return;
+
+        try
+        {
+            CancellationSource.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Ignore if already disposed.
+        }
+    }
+
+    public void DisposeCancellationSource()
+    {
+        if (Interlocked.Exchange(ref _ctsDisposed, 1) == 0)
+        {
+            CancellationSource.Dispose();
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProgressPercent))]

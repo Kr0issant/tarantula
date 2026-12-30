@@ -6,23 +6,27 @@ namespace Services;
 public class DeviceRegistry
 {
     private readonly ConcurrentDictionary<string, DeviceInfo> _devices = new();
+    private readonly Lock _lifecycleLock = new();
 
     public string RegisterOrReconnect(string? deviceId, string connectionId, string? nickname = null)
     {
-        if (!string.IsNullOrWhiteSpace(deviceId) && _devices.TryGetValue(deviceId, out DeviceInfo? existing))
+        lock (_lifecycleLock)
         {
-            existing.UpdateConnectionId(connectionId);
-            if (!string.IsNullOrWhiteSpace(nickname))
+            if (!string.IsNullOrWhiteSpace(deviceId) && _devices.TryGetValue(deviceId, out DeviceInfo? existing))
             {
-                existing.ChangeNickname(nickname);
+                existing.UpdateConnectionId(connectionId);
+                if (!string.IsNullOrWhiteSpace(nickname))
+                {
+                    existing.ChangeNickname(nickname);
+                }
+
+                return deviceId;
             }
 
-            return deviceId;
+            var newDeviceId = Guid.NewGuid().ToString();
+            _devices[newDeviceId] = new DeviceInfo(connectionId, nickname);
+            return newDeviceId;
         }
-
-        var newDeviceId = Guid.NewGuid().ToString();
-        _devices[newDeviceId] = new DeviceInfo(connectionId, nickname);
-        return newDeviceId;
     }
 
     public bool TryGetDevice(string deviceId, out DeviceInfo? device)
@@ -65,18 +69,21 @@ public class DeviceRegistry
     {
         if (TryGetByConnectionId(connectionId, out _, out var device) && device is not null)
         {
-            device.UpdateConnectionId(null);
+            device.TryClearConnectionId(connectionId);
         }
     }
 
     public int RemoveExpiredDevices()
     {
         var removed = 0;
-        foreach (var kvp in _devices)
+        lock (_lifecycleLock)
         {
-            if (!kvp.Value.IsValid() && _devices.TryRemove(kvp.Key, out _))
+            foreach (var kvp in _devices)
             {
-                removed++;
+                if (!kvp.Value.IsValid() && _devices.TryRemove(kvp.Key, out _))
+                {
+                    removed++;
+                }
             }
         }
         return removed;

@@ -13,6 +13,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _clipboardTimer;
     private string? _lastSeenClipboardText;
     private bool _forceClose;
+    private bool _eventsWired;
+    private bool _isPollingClipboard;
 
     public MainWindow()
     {
@@ -81,30 +83,54 @@ public partial class MainWindow : Window
             Width = vm.Settings.WindowWidth;
             Height = vm.Settings.WindowHeight;
 
-            vm.RemoteTextForClipboard += async text =>
+            if (!_eventsWired)
             {
-                _lastSeenClipboardText = text;
-                var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-                if (clipboard is not null)
+                _eventsWired = true;
+
+                vm.Feed.LocalTextCopied += text =>
                 {
-                    await clipboard.SetTextAsync(text);
-                }
-            };
+                    _lastSeenClipboardText = text;
+                };
 
-            vm.Feed.RemoteFileForClipboard += async localPath =>
-            {
-                var topLevel = TopLevel.GetTopLevel(this);
-                if (topLevel?.Clipboard is null)
-                    return;
+                vm.RemoteTextForClipboard += async text =>
+                {
+                    try
+                    {
+                        _lastSeenClipboardText = text;
+                        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+                        if (clipboard is not null)
+                        {
+                            await clipboard.SetTextAsync(text);
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore transient clipboard write failures.
+                    }
+                };
 
-                var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(localPath);
-                if (storageFile is null)
-                    return;
+                vm.Feed.RemoteFileForClipboard += async localPath =>
+                {
+                    try
+                    {
+                        var topLevel = TopLevel.GetTopLevel(this);
+                        if (topLevel?.Clipboard is null)
+                            return;
 
-                var data = new DataTransfer();
-                data.Add(DataTransferItem.CreateFile(storageFile));
-                await topLevel.Clipboard.SetDataAsync(data);
-            };
+                        var storageFile = await topLevel.StorageProvider.TryGetFileFromPathAsync(localPath);
+                        if (storageFile is null)
+                            return;
+
+                        var data = new DataTransfer();
+                        data.Add(DataTransferItem.CreateFile(storageFile));
+                        await topLevel.Clipboard.SetDataAsync(data);
+                    }
+                    catch
+                    {
+                        // Ignore transient clipboard write failures.
+                    }
+                };
+            }
         }
 
         _clipboardTimer.Start();
@@ -129,7 +155,7 @@ public partial class MainWindow : Window
 
     private async void OnClipboardTick(object? sender, EventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm)
+        if (_isPollingClipboard || DataContext is not MainWindowViewModel vm)
             return;
 
         if (!vm.Settings.AutoSyncLocalClipboard || vm.ConnectionStatusText != "Connected")
@@ -139,6 +165,7 @@ public partial class MainWindow : Window
         if (clipboard is null)
             return;
 
+        _isPollingClipboard = true;
         try
         {
             var text = await clipboard.TryGetTextAsync();
@@ -151,6 +178,10 @@ public partial class MainWindow : Window
         catch
         {
             // Ignore transient clipboard lock errors.
+        }
+        finally
+        {
+            _isPollingClipboard = false;
         }
     }
 }

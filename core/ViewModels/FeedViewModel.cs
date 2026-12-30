@@ -28,6 +28,8 @@ public partial class FeedViewModel : ObservableObject
     public ObservableCollection<PendingUploadFile> StagedFiles { get; } = [];
 
     public event Action<string>? RemoteFileForClipboard;
+    public event Action<ServerFileMetadata>? FileUploaded;
+    public event Action<string>? LocalTextCopied;
 
     public bool HasStagedFiles => StagedFiles.Count > 0;
     public bool HasNoHistory => HistoryItems.Count == 0;
@@ -106,7 +108,8 @@ public partial class FeedViewModel : ObservableObject
             return;
 
         var text = TextInput.Trim();
-        await _signalRService.SendTextAsync(text);
+        if (!await _signalRService.SendTextAsync(text))
+            return;
 
         AddHistoryItem(new ClipboardItem
         {
@@ -124,7 +127,8 @@ public partial class FeedViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(text))
             return;
 
-        await _signalRService.SendTextAsync(text);
+        if (!await _signalRService.SendTextAsync(text))
+            return;
 
         AddHistoryItem(new ClipboardItem
         {
@@ -137,6 +141,9 @@ public partial class FeedViewModel : ObservableObject
 
     public void AddStagedFile(string localPath)
     {
+        if (string.IsNullOrWhiteSpace(localPath) || !File.Exists(localPath))
+            return;
+
         if (StagedFiles.Any(f => string.Equals(f.LocalPath, localPath, StringComparison.OrdinalIgnoreCase)))
             return;
 
@@ -163,8 +170,12 @@ public partial class FeedViewModel : ObservableObject
         _platformService.OpenFolder(item.LocalFilePath);
     }
 
-    public void NotifyCopied(string label)
+    public void NotifyCopied(string label, string? copiedText = null)
     {
+        if (!string.IsNullOrEmpty(copiedText))
+        {
+            LocalTextCopied?.Invoke(copiedText);
+        }
         _toastService.Show($"Copied {label} to clipboard", ToastKind.Success, 1800);
     }
 
@@ -198,17 +209,38 @@ public partial class FeedViewModel : ObservableObject
 
                 try
                 {
-                    await _fileTransferService.UploadFileAsync(
+                    var uploaded = await _fileTransferService.UploadFileAsync(
                         _settings.HubUrl,
                         file.LocalPath,
                         file.KeepPermanently,
                         file.IsQuickie,
                         _settings.DeviceNickname,
                         progress,
-                        ct);
+                        ct,
+                        _signalRService.ConnectionId);
 
                     if (transfer is not null)
                         _transfersViewModel.CompleteTransfer(transfer, TransferStatus.Completed);
+
+                    if (uploaded is not null)
+                    {
+                        FileUploaded?.Invoke(uploaded);
+
+                        if (uploaded.IsQuickie)
+                        {
+                            AddHistoryItem(new ClipboardItem
+                            {
+                                Id = uploaded.Id,
+                                Kind = FeedItemKind.ZoneAFile,
+                                FileName = uploaded.FileName,
+                                FileSizeBytes = uploaded.SizeBytes,
+                                LocalFilePath = file.LocalPath,
+                                SenderNickname = uploaded.SenderNickname,
+                                FileStatus = "Uploaded",
+                                Timestamp = new DateTimeOffset(DateTime.SpecifyKind(uploaded.UploadedAt, DateTimeKind.Utc))
+                            });
+                        }
+                    }
 
                     StagedFiles.Remove(file);
                     uploadedCount++;

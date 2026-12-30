@@ -23,7 +23,8 @@ public class FileMetadata
         string senderNickname,
         bool isPermanent,
         bool isQuickie,
-        string storagePath)
+        string storagePath,
+        DateTime? uploadedAt = null)
     {
         Id = id;
         FileName = fileName;
@@ -31,7 +32,7 @@ public class FileMetadata
         SenderNickname = senderNickname;
         IsPermanent = isPermanent;
         IsQuickie = !isPermanent && isQuickie && sizeBytes <= ServerConfig.MAX_QUICKIE_BYTES;
-        UploadedAt = DateTime.UtcNow;
+        UploadedAt = uploadedAt ?? DateTime.UtcNow;
         LastAccessedAt = UploadedAt;
         StoragePath = storagePath;
     }

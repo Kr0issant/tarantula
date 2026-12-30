@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Tarantula.Server.Tests;
 
+[Collection("ServerConfig")]
 public class ClipboardHistoryServiceTests
 {
     [Fact]

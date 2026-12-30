@@ -67,13 +67,15 @@ public partial class DevicesViewModel : ObservableObject
     [RelayCommand]
     private async Task ConnectToHubAsync()
     {
-        if (string.IsNullOrWhiteSpace(HubUrlInput))
+        var trimmedUrl = HubUrlInput.Trim();
+        if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            _toastService.Show("Hub URL cannot be empty", ToastKind.Error);
+            _toastService.Show("Hub URL must be a valid http:// or https:// address", ToastKind.Error);
             return;
         }
 
-        await _mainVm.ConnectToHubAsync(HubUrlInput.Trim());
+        await _mainVm.ConnectToHubAsync(trimmedUrl);
     }
 
     private void UpdateDevices(List<ServerDeviceInfo> devices)
@@ -81,12 +83,16 @@ public partial class DevicesViewModel : ObservableObject
         ConnectedDevices.Clear();
         foreach (var d in devices)
         {
+            var isSelf = !string.IsNullOrWhiteSpace(_settings.DeviceId) &&
+                string.Equals(d.DeviceId, _settings.DeviceId, StringComparison.OrdinalIgnoreCase);
+
             ConnectedDevices.Add(new DeviceInfo
             {
-                ConnectionId = d.ConnectionId ?? string.Empty,
+                ConnectionId = d.DeviceId ?? string.Empty,
                 Nickname = d.Nickname,
-                IpAddress = d.ConnectionId is not null ? "Connected" : "Idle",
-                IsConnected = d.ConnectionId is not null,
+                IpAddress = d.IsConnected ? "Connected" : "Idle",
+                IsConnected = d.IsConnected,
+                IsSelf = isSelf,
                 LastActiveUtc = DateTime.SpecifyKind(d.LastActive, DateTimeKind.Utc)
             });
         }

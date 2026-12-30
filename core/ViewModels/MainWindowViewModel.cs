@@ -81,6 +81,8 @@ public partial class MainWindowViewModel : ObservableObject
         Devices = new DevicesViewModel(this, signalRService, toastService, _settings);
         SettingsVm = new SettingsViewModel(settingsService, toastService, platformService, _settings, this);
 
+        Feed.FileUploaded += metadata => Files.UpsertLocalUpload(metadata);
+
         _signalRService.StatusChanged += status =>
             Dispatcher.UIThread.Post(() => OnConnectionStatusChanged(status));
 
@@ -140,6 +142,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         Settings.HubUrl = hubUrl;
         HubUrl = hubUrl;
+        SettingsVm.HubUrl = hubUrl;
         _settingsService.Save(Settings);
         await _signalRService.ConnectAsync(hubUrl, Settings.DeviceId, Settings.DeviceNickname);
     }

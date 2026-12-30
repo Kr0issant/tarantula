@@ -94,6 +94,7 @@ public partial class TransfersViewModel : ObservableObject
             item.Status = status;
             item.SpeedText = status == TransferStatus.Completed ? "Done" : item.StatusLabel;
             item.EtaText = status == TransferStatus.Completed ? "00:00" : "--";
+            item.DisposeCancellationSource();
             OnPropertyChanged(nameof(HasCompletedTransfers));
         });
     }
@@ -103,7 +104,7 @@ public partial class TransfersViewModel : ObservableObject
     {
         if (item.IsInProgress)
         {
-            item.CancellationSource.Cancel();
+            item.Cancel();
         }
     }
 
@@ -118,6 +119,7 @@ public partial class TransfersViewModel : ObservableObject
     {
         foreach (var item in Transfers.Where(t => !t.IsInProgress).ToList())
         {
+            item.DisposeCancellationSource();
             Transfers.Remove(item);
         }
         OnPropertyChanged(nameof(HasCompletedTransfers));

@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Models;
 
@@ -14,7 +15,8 @@ public record UpdateCheckResult(
     bool IsUpdateAvailable,
     string? ReleaseUrl,
     string? AssetDownloadUrl,
-    string? AssetName);
+    string? AssetName,
+    string? ChecksumsUrl = null);
 
 public class UpdateService
 {
@@ -49,15 +51,47 @@ public class UpdateService
 
     public static bool IsNewerVersion(string currentVersion, string latestTag)
     {
-        var cleanCurrent = currentVersion.TrimStart('v', 'V').Split('-')[0];
-        var cleanLatest = latestTag.TrimStart('v', 'V').Split('-')[0];
+        var currentTrimmed = currentVersion.TrimStart('v', 'V');
+        var latestTrimmed = latestTag.TrimStart('v', 'V');
+
+        var currentParts = currentTrimmed.Split('-', 2);
+        var latestParts = latestTrimmed.Split('-', 2);
+        var cleanCurrent = currentParts[0];
+        var cleanLatest = latestParts[0];
 
         if (Version.TryParse(cleanCurrent, out var cur) && Version.TryParse(cleanLatest, out var lat))
         {
-            return lat > cur;
+            if (lat != cur)
+                return lat > cur;
+
+            var currentIsPrerelease = currentParts.Length > 1;
+            var latestIsPrerelease = latestParts.Length > 1;
+            return currentIsPrerelease && !latestIsPrerelease;
         }
 
         return !string.Equals(cleanCurrent, cleanLatest, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string? ParseExpectedSha256(string checksumsContent, string assetName)
+    {
+        foreach (var rawLine in checksumsContent.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (string.IsNullOrEmpty(line))
+                continue;
+
+            var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2)
+                continue;
+
+            var fileName = Path.GetFileName(parts[^1].TrimStart('*'));
+            if (string.Equals(fileName, assetName, StringComparison.OrdinalIgnoreCase))
+            {
+                return parts[0].ToLowerInvariant();
+            }
+        }
+
+        return null;
     }
 
     public static string GetExpectedAssetName()
@@ -92,6 +126,7 @@ public class UpdateService
 
             string? assetUrl = null;
             string? assetName = null;
+            string? checksumsUrl = null;
             var expectedAsset = GetExpectedAssetName();
 
             if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
@@ -99,17 +134,22 @@ public class UpdateService
                 foreach (var asset in assetsProp.EnumerateArray())
                 {
                     var name = asset.TryGetProperty("name", out var n) ? n.GetString() : null;
+                    var downloadUrl = asset.TryGetProperty("browser_download_url", out var dl) ? dl.GetString() : null;
+
                     if (string.Equals(name, expectedAsset, StringComparison.OrdinalIgnoreCase))
                     {
                         assetName = name;
-                        assetUrl = asset.TryGetProperty("browser_download_url", out var dl) ? dl.GetString() : null;
-                        break;
+                        assetUrl = downloadUrl;
+                    }
+                    else if (string.Equals(name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+                    {
+                        checksumsUrl = downloadUrl;
                     }
                 }
             }
 
             var isNewer = !string.IsNullOrWhiteSpace(tagName) && IsNewerVersion(current, tagName);
-            LastCheckResult = new UpdateCheckResult(current, tagName, isNewer, htmlUrl, assetUrl, assetName);
+            LastCheckResult = new UpdateCheckResult(current, tagName, isNewer, htmlUrl, assetUrl, assetName, checksumsUrl);
             return LastCheckResult;
         }
         catch (Exception ex)
@@ -121,8 +161,14 @@ public class UpdateService
 
     public async Task<bool> ApplyUpdateAsync(UpdateCheckResult update, CancellationToken ct = default)
     {
-        if (!update.IsUpdateAvailable || string.IsNullOrWhiteSpace(update.AssetDownloadUrl))
+        if (!update.IsUpdateAvailable || string.IsNullOrWhiteSpace(update.AssetDownloadUrl) || string.IsNullOrWhiteSpace(update.AssetName))
             return false;
+
+        if (string.IsNullOrWhiteSpace(update.ChecksumsUrl))
+        {
+            _logger?.LogWarning("Release {Version} does not provide SHA256SUMS.txt; skipping automatic binary replacement.", update.LatestVersion);
+            return false;
+        }
 
         var currentExe = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(currentExe) || Path.GetFileNameWithoutExtension(currentExe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
@@ -140,13 +186,32 @@ public class UpdateService
             using var downloadClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             downloadClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Tarantula-Server", update.CurrentVersion));
 
+            var checksumsContent = await downloadClient.GetStringAsync(update.ChecksumsUrl, ct);
+            var expectedHash = ParseExpectedSha256(checksumsContent, update.AssetName);
+            if (string.IsNullOrWhiteSpace(expectedHash))
+            {
+                _logger?.LogError("SHA256SUMS.txt did not contain an entry for {AssetName}.", update.AssetName);
+                return false;
+            }
+
             await using (var remote = await downloadClient.GetStreamAsync(update.AssetDownloadUrl, ct))
             await using (var local = File.Create(tempDownload))
             {
                 await remote.CopyToAsync(local, ct);
             }
 
-            if (update.AssetName?.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) == true)
+            var actualHash = await ComputeSha256Async(tempDownload, ct);
+            if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger?.LogError(
+                    "SHA-256 mismatch for {AssetName}. Expected {Expected}, got {Actual}.",
+                    update.AssetName,
+                    expectedHash,
+                    actualHash);
+                return false;
+            }
+
+            if (update.AssetName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
             {
                 await ExtractBinaryFromTarGzAsync(tempDownload, stagedExe, ct);
             }
@@ -169,7 +234,18 @@ public class UpdateService
                 var backupExe = currentExe + ".old";
                 if (File.Exists(backupExe)) File.Delete(backupExe);
                 File.Move(currentExe, backupExe);
-                File.Move(stagedExe, currentExe);
+                try
+                {
+                    File.Move(stagedExe, currentExe);
+                }
+                catch
+                {
+                    if (!File.Exists(currentExe) && File.Exists(backupExe))
+                    {
+                        File.Move(backupExe, currentExe);
+                    }
+                    throw;
+                }
             }
 
             _logger?.LogInformation("Updated server binary to {Version}.", update.LatestVersion);
@@ -185,6 +261,13 @@ public class UpdateService
             try { if (File.Exists(tempDownload)) File.Delete(tempDownload); } catch { }
             try { if (File.Exists(stagedExe)) File.Delete(stagedExe); } catch { }
         }
+    }
+
+    public static async Task<string> ComputeSha256Async(string filePath, CancellationToken ct = default)
+    {
+        await using var stream = File.OpenRead(filePath);
+        var hash = await SHA256.HashDataAsync(stream, ct);
+        return Convert.ToHexStringLower(hash);
     }
 
     private static async Task ExtractBinaryFromTarGzAsync(string tarGzPath, string destinationPath, CancellationToken ct)
@@ -232,12 +315,24 @@ public class UpdateCheckBackgroundService : BackgroundService
         if (!ServerConfig.CHECK_FOR_UPDATES)
             return;
 
-        await RunCheckAsync(stoppingToken);
+        await RunCheckSafeAsync(stoppingToken);
 
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(ServerConfig.UPDATE_CHECK_INTERVAL_MINUTES));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            await RunCheckAsync(stoppingToken);
+            await RunCheckSafeAsync(stoppingToken);
+        }
+    }
+
+    private async Task RunCheckSafeAsync(CancellationToken ct)
+    {
+        try
+        {
+            await RunCheckAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Background update check failed.");
         }
     }
 

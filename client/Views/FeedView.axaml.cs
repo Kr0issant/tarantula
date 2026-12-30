@@ -98,7 +98,7 @@ public partial class FeedView : UserControl
                 await clipboard.SetTextAsync(text);
                 if (DataContext is FeedViewModel vm)
                 {
-                    vm.NotifyCopied("text");
+                    vm.NotifyCopied("text", text);
                 }
             }
         }

@@ -16,7 +16,7 @@ public class AndroidPlatformService : IPlatformService
         {
             var context = Android.App.Application.Context;
             var file = new Java.IO.File(fileOrFolderPath);
-            if (!file.Exists())
+            if (!file.Exists() || file.IsDirectory)
                 return;
 
             var uri = FileProvider.GetUriForFile(context, "com.tarantula.mobile.fileprovider", file);
