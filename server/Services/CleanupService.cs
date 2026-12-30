@@ -29,18 +29,25 @@ public class CleanupService : BackgroundService
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            var evictedFiles = _storage.EvictLruTempFiles();
-            var removedDevices = _registry.RemoveExpiredDevices();
-
-            if (evictedFiles > 0)
+            try
             {
-                _logger.LogInformation("Evicted {Count} temp file(s) via LRU cleanup.", evictedFiles);
+                var evictedFiles = _storage.EvictLruTempFiles();
+                var removedDevices = _registry.RemoveExpiredDevices();
+
+                if (evictedFiles > 0)
+                {
+                    _logger.LogInformation("Evicted {Count} temp file(s) via LRU cleanup.", evictedFiles);
+                }
+
+                if (removedDevices > 0)
+                {
+                    _logger.LogInformation("Removed {Count} expired device(s).", removedDevices);
+                    await _hub.Clients.All.SendAsync("DevicesUpdated", _registry.GetAllDevices(), stoppingToken);
+                }
             }
-
-            if (removedDevices > 0)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogInformation("Removed {Count} expired device(s).", removedDevices);
-                await _hub.Clients.All.SendAsync("DevicesUpdated", _registry.GetAllDevices(), stoppingToken);
+                _logger.LogWarning(ex, "Cleanup cycle failed.");
             }
         }
     }

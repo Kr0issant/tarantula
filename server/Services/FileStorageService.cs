@@ -1,26 +1,70 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Models;
 
 namespace Services;
 
 public class FileStorageService
 {
+    private const string PermanentIndexFileName = "permanent-index.json";
+    private static readonly JsonSerializerOptions IndexJsonOptions = new() { WriteIndented = true };
+
     private readonly ConcurrentDictionary<string, FileMetadata> _files = new();
     private readonly string _tempDir;
     private readonly string _permanentDir;
     private readonly string _permanentIndexPath;
     private readonly Lock _indexLock = new();
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
 
-    public FileStorageService()
+    [ActivatorUtilitiesConstructor]
+    public FileStorageService() : this(null, null)
     {
-        _tempDir = Path.Combine(Path.GetTempPath(), "tarantula");
-        _permanentDir = ServerConfig.PERMANENT_STORAGE_PATH;
-        _permanentIndexPath = Path.Combine(_permanentDir, "permanent-index.json");
+    }
+
+    public FileStorageService(string? tempDir, string? permanentDir)
+    {
+        _tempDir = Path.GetFullPath(string.IsNullOrWhiteSpace(tempDir)
+            ? Path.Combine(Path.GetTempPath(), "tarantula")
+            : tempDir);
+        _permanentDir = Path.GetFullPath(string.IsNullOrWhiteSpace(permanentDir)
+            ? ServerConfig.PERMANENT_STORAGE_PATH
+            : permanentDir);
+        _permanentIndexPath = Path.Combine(_permanentDir, PermanentIndexFileName);
 
         Directory.CreateDirectory(_tempDir);
         Directory.CreateDirectory(_permanentDir);
+        CleanStaleTempFiles();
         LoadPermanentIndex();
+    }
+
+    public static string SanitizeFileName(string? rawFileName)
+    {
+        var normalized = (rawFileName ?? string.Empty).Replace('\\', '/');
+        var fileName = Path.GetFileName(normalized).Trim();
+
+        if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or "..")
+        {
+            return $"file_{Guid.NewGuid():N}";
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (fileName.IndexOfAny(invalidChars) >= 0)
+        {
+            fileName = string.Concat(fileName.Select(c => invalidChars.Contains(c) ? '_' : c));
+        }
+
+        if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or "..")
+        {
+            return $"file_{Guid.NewGuid():N}";
+        }
+
+        if (string.Equals(fileName, PermanentIndexFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            fileName = "permanent-index_upload.json";
+        }
+
+        return fileName;
     }
 
     public async Task<FileMetadata> SaveFileAsync(
@@ -30,47 +74,78 @@ public class FileStorageService
         string senderNickname,
         CancellationToken ct = default)
     {
-        var safeFileName = Path.GetFileName(file.FileName);
-        if (string.IsNullOrWhiteSpace(safeFileName))
-        {
-            safeFileName = $"file_{Guid.NewGuid():N}";
-        }
-
-        var existing = _files.Values.FirstOrDefault(f =>
-            string.Equals(f.FileName, safeFileName, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
-        {
-            if (!DeleteFile(existing.Id))
-            {
-                throw new IOException($"File '{safeFileName}' is currently in use and cannot be replaced.");
-            }
-        }
-
+        var safeFileName = SanitizeFileName(file.FileName);
         var id = Guid.NewGuid().ToString();
         var targetDir = isPermanent ? _permanentDir : _tempDir;
-        var storagePath = Path.Combine(targetDir, safeFileName);
+        var storagePath = Path.GetFullPath(Path.Combine(targetDir, safeFileName));
+        var expectedPrefix = targetDir.EndsWith(Path.DirectorySeparatorChar)
+            ? targetDir
+            : targetDir + Path.DirectorySeparatorChar;
 
-        await using (var stream = new FileStream(storagePath, FileMode.Create, FileAccess.Write, FileShare.None))
+        if (!storagePath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            await file.CopyToAsync(stream, ct);
+            throw new IOException($"Invalid file path for '{safeFileName}'.");
         }
 
-        var metadata = new FileMetadata(
-            id,
-            safeFileName,
-            file.Length,
-            string.IsNullOrWhiteSpace(senderNickname) ? "Guest" : senderNickname,
-            isPermanent,
-            isQuickie,
-            storagePath);
+        var partPath = Path.Combine(targetDir, $".{id}.part");
 
-        _files[id] = metadata;
-        if (isPermanent)
+        try
         {
-            SavePermanentIndex();
-        }
+            await using (var stream = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
 
-        return metadata;
+            await _writeLock.WaitAsync(ct);
+            try
+            {
+                var existing = _files.Values.FirstOrDefault(f =>
+                    string.Equals(f.FileName, safeFileName, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                {
+                    if (!DeleteFile(existing.Id))
+                    {
+                        throw new IOException($"File '{safeFileName}' is currently in use and cannot be replaced.");
+                    }
+                }
+
+                File.Move(partPath, storagePath, overwrite: true);
+
+                var metadata = new FileMetadata(
+                    id,
+                    safeFileName,
+                    file.Length,
+                    string.IsNullOrWhiteSpace(senderNickname) ? "Guest" : senderNickname,
+                    isPermanent,
+                    isQuickie,
+                    storagePath);
+
+                _files[id] = metadata;
+                if (isPermanent)
+                {
+                    SavePermanentIndex();
+                }
+
+                return metadata;
+            }
+            finally
+            {
+                _writeLock.Release();
+            }
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(partPath))
+                    File.Delete(partPath);
+            }
+            catch
+            {
+                // Ignore cleanup failure for staging file.
+            }
+            throw;
+        }
     }
 
     public (FileStream Stream, FileMetadata Metadata)? OpenRead(string id)
@@ -80,9 +155,16 @@ public class FileStorageService
             return null;
         }
 
-        metadata.Touch();
-        var stream = new FileStream(metadata.StoragePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return (stream, metadata);
+        try
+        {
+            metadata.Touch();
+            var stream = new FileStream(metadata.StoragePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return (stream, metadata);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 
     public (List<FileMetadata> Items, int TotalCount) GetPaged(int page, int pageSize)
@@ -153,6 +235,21 @@ public class FileStorageService
         return true;
     }
 
+    private void CleanStaleTempFiles()
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(_tempDir))
+            {
+                try { File.Delete(file); } catch { /* ignore locked files */ }
+            }
+        }
+        catch
+        {
+            // Ignore temp directory enumeration errors on startup.
+        }
+    }
+
     private void LoadPermanentIndex()
     {
         if (!File.Exists(_permanentIndexPath))
@@ -177,7 +274,8 @@ public class FileStorageService
                     entry.SenderNickname,
                     isPermanent: true,
                     isQuickie: false,
-                    entry.StoragePath);
+                    entry.StoragePath,
+                    entry.UploadedAt == default ? null : entry.UploadedAt);
 
                 _files[entry.Id] = metadata;
             }
@@ -199,11 +297,14 @@ public class FileStorageService
                     f.FileName,
                     f.SizeBytes,
                     f.SenderNickname,
-                    f.StoragePath))
+                    f.StoragePath,
+                    f.UploadedAt))
                 .ToList();
 
-            var json = JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(_permanentIndexPath, json);
+            var json = JsonSerializer.Serialize(entries, IndexJsonOptions);
+            var tempIndexPath = _permanentIndexPath + ".tmp";
+            File.WriteAllText(tempIndexPath, json);
+            File.Move(tempIndexPath, _permanentIndexPath, overwrite: true);
         }
     }
 
@@ -212,5 +313,6 @@ public class FileStorageService
         string FileName,
         long SizeBytes,
         string SenderNickname,
-        string StoragePath);
+        string StoragePath,
+        DateTime UploadedAt = default);
 }
