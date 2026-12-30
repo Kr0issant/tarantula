@@ -204,9 +204,16 @@ public partial class FilesViewModel : ObservableObject
         }
     }
 
+    public void UpsertLocalUpload(ServerFileMetadata metadata)
+    {
+        Dispatcher.UIThread.Post(() => UpsertFile(metadata));
+    }
+
     private void UpsertFile(ServerFileMetadata metadata)
     {
-        var existing = _allFiles.FirstOrDefault(f => f.Id == metadata.Id);
+        var existing = _allFiles.FirstOrDefault(f =>
+            f.Id == metadata.Id ||
+            string.Equals(f.FileName, metadata.FileName, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
             _allFiles.Remove(existing);

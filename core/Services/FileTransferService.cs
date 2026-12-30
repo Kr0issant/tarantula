@@ -26,10 +26,36 @@ public class FileTransferService
         Timeout = Timeout.InfiniteTimeSpan
     };
 
-    private static string GetBaseUrl(string hubUrl)
+    public static string GetBaseUrl(string hubUrl)
     {
-        var uri = new Uri(hubUrl);
-        return uri.GetLeftPart(UriPartial.Authority);
+        var trimmed = hubUrl.Trim().TrimEnd('/');
+        if (trimmed.EndsWith("/tarantula", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[..^"/tarantula".Length].TrimEnd('/');
+        }
+
+        var uri = new Uri(trimmed, UriKind.Absolute);
+        return uri.AbsoluteUri.TrimEnd('/');
+    }
+
+    public static string SanitizeFileName(string? rawFileName)
+    {
+        var normalized = (rawFileName ?? string.Empty).Replace('\\', '/');
+        var fileName = Path.GetFileName(normalized).Trim();
+        if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or "..")
+        {
+            return $"download_{Guid.NewGuid():N}";
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (fileName.IndexOfAny(invalidChars) >= 0)
+        {
+            fileName = string.Concat(fileName.Select(c => invalidChars.Contains(c) ? '_' : c));
+        }
+
+        return string.IsNullOrWhiteSpace(fileName) || fileName is "." or ".."
+            ? $"download_{Guid.NewGuid():N}"
+            : fileName;
     }
 
     public async Task<ServerFileMetadata?> UploadFileAsync(
@@ -39,7 +65,8 @@ public class FileTransferService
         bool isQuickie,
         string senderNickname,
         IProgress<TransferProgress>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? connectionId = null)
     {
         var baseUrl = GetBaseUrl(hubUrl);
         using var form = new MultipartFormDataContent();
@@ -53,6 +80,10 @@ public class FileTransferService
         form.Add(new StringContent(isPermanent.ToString().ToLowerInvariant()), "isPermanent");
         form.Add(new StringContent(isQuickie.ToString().ToLowerInvariant()), "isQuickie");
         form.Add(new StringContent(senderNickname), "senderNickname");
+        if (!string.IsNullOrWhiteSpace(connectionId))
+        {
+            form.Add(new StringContent(connectionId), "connectionId");
+        }
 
         using var response = await _http.PostAsync($"{baseUrl}/tarantula/files/", form, ct);
         response.EnsureSuccessStatusCode();
@@ -81,33 +112,63 @@ public class FileTransferService
         IProgress<TransferProgress>? progress = null,
         CancellationToken ct = default)
     {
-        Directory.CreateDirectory(destinationFolder);
-        var destinationPath = Path.Combine(destinationFolder, fileName);
+        var fullDestDir = Path.GetFullPath(destinationFolder);
+        Directory.CreateDirectory(fullDestDir);
 
-        var baseUrl = GetBaseUrl(hubUrl);
-        using var response = await _http.GetAsync(
-            $"{baseUrl}/tarantula/files/{fileId}",
-            HttpCompletionOption.ResponseHeadersRead,
-            ct);
-        response.EnsureSuccessStatusCode();
-
-        var totalBytes = response.Content.Headers.ContentLength ?? -1L;
-
-        await using var remoteStream = await response.Content.ReadAsStreamAsync(ct);
-        await using var localStream = File.Create(destinationPath);
-
-        var buffer = new byte[64 * 1024];
-        long totalRead = 0;
-        int bytesRead;
-
-        while ((bytesRead = await remoteStream.ReadAsync(buffer, ct)) > 0)
+        var safeFileName = SanitizeFileName(fileName);
+        var destinationPath = Path.GetFullPath(Path.Combine(fullDestDir, safeFileName));
+        var expectedPrefix = fullDestDir.EndsWith(Path.DirectorySeparatorChar)
+            ? fullDestDir
+            : fullDestDir + Path.DirectorySeparatorChar;
+        if (!destinationPath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            await localStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
-            totalRead += bytesRead;
-            progress?.Report(new TransferProgress(totalRead, totalBytes));
+            throw new IOException($"Invalid download filename '{fileName}'.");
         }
 
-        return destinationPath;
+        var partPath = Path.Combine(fullDestDir, $".{Guid.NewGuid():N}.part");
+        var baseUrl = GetBaseUrl(hubUrl);
+
+        try
+        {
+            using var response = await _http.GetAsync(
+                $"{baseUrl}/tarantula/files/{Uri.EscapeDataString(fileId)}",
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
+            response.EnsureSuccessStatusCode();
+
+            var totalBytes = response.Content.Headers.ContentLength ?? -1L;
+
+            await using (var remoteStream = await response.Content.ReadAsStreamAsync(ct))
+            await using (var localStream = File.Create(partPath))
+            {
+                var buffer = new byte[64 * 1024];
+                long totalRead = 0;
+                int bytesRead;
+
+                while ((bytesRead = await remoteStream.ReadAsync(buffer, ct)) > 0)
+                {
+                    await localStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+                    totalRead += bytesRead;
+                    progress?.Report(new TransferProgress(totalRead, totalBytes));
+                }
+            }
+
+            File.Move(partPath, destinationPath, overwrite: true);
+            return destinationPath;
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(partPath))
+                    File.Delete(partPath);
+            }
+            catch
+            {
+                // Ignore partial download cleanup failure.
+            }
+            throw;
+        }
     }
 
     private sealed class ProgressStreamContent(
